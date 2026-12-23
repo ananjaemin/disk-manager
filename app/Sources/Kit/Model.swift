@@ -128,7 +128,7 @@ public struct Summary: Codable, Sendable {
 
 /// What to call each Mac: its chip, or its name in the settings when two would look the same.
 public func names(_ macs: [(host: String?, chip: String?)]) -> [String] {
-    let chips = macs.map { $0.host == nil ? Machine.name : $0.chip ?? "" }
+    let chips = macs.map { $0.chip ?? ($0.host == nil ? Machine.name : "") }
     return zip(macs, chips).map { mac, chip in chip.isEmpty || mac.host != nil && chips.filter { $0 == chip }.count > 1 ? mac.host ?? Machine.name : chip }
 }
 
@@ -228,6 +228,7 @@ public func ago(_ iso: String, now: Date = Date()) -> String {
     case ..<60: return t("just now")
     case ..<3600: return t("{} min ago", [String(Int(seconds / 60))])
     case ..<86400: return t("{} h ago", [String(Int(seconds / 3600))])
+    case ..<172800: return t("yesterday")
     default: return t("{} days ago", [String(Int(seconds / 86400))])
     }
 }

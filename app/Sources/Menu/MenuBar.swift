@@ -103,6 +103,8 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 final class Panel: NSViewController {
     private let scanning: Bool, scan: () -> Void, close: () -> Void
     private static let width: CGFloat = 300
+    /// For pictures: nothing comes from this Mac.
+    static var isExample = false
 
     init(scanning: Bool, scan: @escaping () -> Void, close: @escaping () -> Void) {
         (self.scanning, self.scan, self.close) = (scanning, scan, close)
@@ -133,7 +135,7 @@ final class Panel: NSViewController {
         stack.setCustomSpacing(10, after: stack.arrangedSubviews[1])
 
         for mac in macs {
-            let space = mac.host == nil ? Machine.space() : mac.summary.map { ($0.free, $0.total) } ?? (0, 0)
+            let space = mac.host == nil && !Self.isExample ? Machine.space() : mac.summary.map { ($0.free, $0.total) } ?? (0, 0)
             let note = switch mac.summary {
             case nil: t("Not checked")
             case let s? where s.ready.bytes < 50_000_000: t("Nothing to clean up")
@@ -163,7 +165,7 @@ final class Panel: NSViewController {
         more.menu?.addItem(action(t("Quit"), #selector(quit)))
         more.menu?.autoenablesItems = false
         more.setAccessibilityLabel(t("More"))
-        let open = NSButton(title: t("Open Disk Manager"), target: self, action: #selector(openWindow))
+        let open = NSButton(title: t("Open"), target: self, action: #selector(openWindow))
         open.bezelStyle = .rounded
         open.keyEquivalent = "\r"
         open.bezelColor = p.accent
@@ -274,6 +276,7 @@ enum Main {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         if let at = CommandLine.arguments.firstIndex(of: "--snapshot"), CommandLine.arguments.count > at + 1 {
+            Panel.isExample = true
             for dark in [false, true] {
                 app.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
                 snapshot("\(CommandLine.arguments[at + 1])/panel-\(dark ? "dark" : "light").png")
@@ -291,7 +294,11 @@ enum Main {
         let window = NSWindow(contentRect: CGRect(origin: .zero, size: view.fittingSize), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = view
         view.layoutSubtreeIfNeeded()
-        guard let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        // Twice the size, as on a Retina display.
+        let size = view.bounds.size
+        guard let image = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2, bitsPerSample: 8, samplesPerPixel: 4,
+                                           hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        image.size = size
         view.cacheDisplay(in: view.bounds, to: image)
         try? image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: file))
     }
