@@ -36,7 +36,23 @@ Disk Manager は、削除を提案する**前に**こうした点を確認しま
 
 ## インストール
 
-macOS 14 以降、[Xcode](https://developer.apple.com/xcode/)、[Rust](https://rustup.rs) が必要です。ダウンロードしてすぐ使える版はまだないため、スクリプトがお使いの Mac でアプリをビルドします。
+macOS 14 以降が必要です。Apple シリコンと Intel の両方の Mac で動きます。
+
+1. [最新リリース](https://github.com/ananjaemin/disk-manager/releases/latest)から **DMG** をダウンロードします。
+2. 開いて、**Disk Manager** を「アプリケーション」フォルダへドラッグします。
+3. アプリを開きます。開発元を確認できないというメッセージが出たら閉じます。
+4. **システム設定 > プライバシーとセキュリティ**を下へスクロールして**このまま開く**をクリックし、続けて**開く**をクリックします。
+
+手順 3 と 4 が必要なのは、有料の Apple Developer アカウントで署名していないためです。Apple の説明は[こちら](https://support.apple.com/en-us/102445)にあります。避けたい場合は[自分でビルド](#自分でビルドする)することもできます。
+
+> [!IMPORTANT]
+> 続いて macOS が「書類」などのフォルダを読み取ってよいか尋ねます。更新後にもう一度尋ねることもあります。すぐに答えてください。答えるまで、ほかのプログラムもそのフォルダを読めずに待たされることがあります。
+
+最初の確認はすべてのフォルダを読むため、数分かかります。次からは数秒です。再起動後もメニューバーに表示するには、アプリの設定で **Open at login** をオンにしてください。更新するときは、新しい DMG をダウンロードしてアプリを置き換えます。
+
+### 自分でビルドする
+
+[Xcode](https://developer.apple.com/xcode/) と [Rust](https://rustup.rs) が必要です。手順 3 と 4 は不要になります。
 
 ```sh
 git clone https://github.com/ananjaemin/disk-manager.git
@@ -45,11 +61,6 @@ app/install.sh
 ```
 
 アプリは `/Applications` に入り、ログイン時にメニューバーの項目が自動で起動します。自動起動が不要なら `--no-login` を付けてください。更新するときは、もう一度実行します。
-
-> [!IMPORTANT]
-> 初めて開くときと更新後に、macOS が「書類」などのフォルダを読み取ってよいか尋ねます。すぐに答えてください。答えるまで、ほかのプログラムもそのフォルダを読めずに待たされることがあります。
-
-最初の確認はすべてのフォルダを読むため、数分かかります。次からは数秒です。
 
 ## 調べるもの
 
@@ -100,10 +111,10 @@ M1 Max で、71 個のフォルダにある 63 項目を測った値です。
 
 ## ほかの Mac をつなぐ
 
-エンジンを別の Mac に一度コピーします。更新したあとも、もう一度コピーしてください。
+アプリの中にあるエンジンを別の Mac に一度コピーします。更新したあとも、もう一度コピーしてください。
 
 ```sh
-scp engine/target/release/disk-manager mini.local:.local/bin/
+scp "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" mini.local:.local/bin/
 ```
 
 続いて[設定](#設定)の `hosts` に追加すると、サイドバーとメニューバーに表示されます。接続にはご自身の SSH キーを使い、削除前の確認はそれぞれの Mac が行います。
@@ -121,10 +132,10 @@ scp engine/target/release/disk-manager mini.local:.local/bin/
 
 ## ターミナルとコーディングエージェント
 
-アプリとコマンドラインは同じエンジンを使います。ビルドしたあと、`PATH` にあるフォルダへコピーしてください。
+コマンドラインのプログラムはアプリの中にあります。`PATH` にあるフォルダへリンクしてください。
 
 ```sh
-cp engine/target/release/disk-manager ~/.local/bin/
+ln -s "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" ~/.local/bin/
 
 disk-manager scan                    # 調べて説明するだけで、削除はしません
 disk-manager show worktree-1a2b3c    # 1 つの項目のすべての情報
@@ -178,6 +189,7 @@ disk-manager log <text>              # 何を削除し、どう元に戻すか
 cd engine && cargo test && cargo clippy --all-targets
 cd app && swift test        # 先にエンジンを --release でビルドしておきます
 app/pictures.sh             # このページの画像を描きます
+app/release.sh              # DMG を作ります
 ```
 
 `engine/` は、探し、確認し、削除する Rust のプログラムです。`app/` にはウインドウ（SwiftUI）とメニューバーの項目（AppKit）があります。
@@ -185,4 +197,4 @@ app/pictures.sh             # このページの画像を描きます
 
 ## ライセンス
 
-[MIT](LICENSE)
+[MIT](LICENSE)。アプリに含まれるライブラリのライセンスは、アプリの設定で確認できます。

@@ -13,6 +13,7 @@ final class MenuBar: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var scanning = false { didSet { rebuild() } }
 
     func applicationDidFinishLaunching(_: Notification) {
+        Settings.menuVersion = Settings.version
         let icon = NSImage(systemSymbolName: "internaldrive", accessibilityDescription: nil)
         icon?.isTemplate = true
         item.button?.image = icon

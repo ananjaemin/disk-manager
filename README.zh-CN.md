@@ -36,7 +36,23 @@ Disk Manager 会在建议删除**之前**先检查这些。
 
 ## 安装
 
-需要 macOS 14 或更高版本、[Xcode](https://developer.apple.com/xcode/) 和 [Rust](https://rustup.rs)。目前还没有可直接下载的版本，脚本会在你的 Mac 上构建应用。
+需要 macOS 14 或更高版本，支持 Apple 芯片和 Intel Mac。
+
+1. 从[最新版本](https://github.com/ananjaemin/disk-manager/releases/latest)下载 **DMG**。
+2. 打开后，把 **Disk Manager** 拖到“应用程序”文件夹。
+3. 打开应用。macOS 会提示无法验证它的开发者，请关闭该提示。
+4. 前往**系统设置 > 隐私与安全性**，向下滚动并点按**仍要打开**，然后点按**打开**。
+
+之所以需要第 3 步和第 4 步，是因为本应用没有使用付费的 Apple 开发者账号签名。Apple 的说明见[这里](https://support.apple.com/en-us/102445)。如果不想这样做，也可以[自行构建](#自行构建)。
+
+> [!IMPORTANT]
+> 随后 macOS 会询问是否允许应用读取“文稿”等文件夹，更新之后也可能再次询问。请立即作出选择：在此之前，其他程序也可能一直等待而无法读取这些文件夹。
+
+第一次检查会读取所有文件夹，需要几分钟。之后只需几秒。如果希望重启后菜单栏程序仍然出现，请在应用设置中打开 **Open at login**。更新时，下载新的 DMG 并替换应用即可。
+
+### 自行构建
+
+需要 [Xcode](https://developer.apple.com/xcode/) 和 [Rust](https://rustup.rs)，可以省去第 3 步和第 4 步：
 
 ```sh
 git clone https://github.com/ananjaemin/disk-manager.git
@@ -45,11 +61,6 @@ app/install.sh
 ```
 
 应用会安装到 `/Applications`，菜单栏程序会在登录时自动启动。如果不需要自动启动，请加上 `--no-login`。再次运行即可更新。
-
-> [!IMPORTANT]
-> 首次打开应用以及更新之后，macOS 会询问是否允许它读取“文稿”等文件夹。请立即作出选择：在此之前，其他程序也可能一直等待而无法读取这些文件夹。
-
-第一次检查会读取所有文件夹，需要几分钟。之后只需几秒。
 
 ## 检查哪些内容
 
@@ -100,10 +111,10 @@ app/install.sh
 
 ## 连接其他 Mac
 
-把引擎复制到另一台 Mac 一次，更新后需要重新复制：
+把应用内的引擎复制到另一台 Mac 一次，更新后需要重新复制：
 
 ```sh
-scp engine/target/release/disk-manager mini.local:.local/bin/
+scp "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" mini.local:.local/bin/
 ```
 
 然后在[设置](#设置)的 `hosts` 中添加它，它就会出现在侧边栏和菜单栏中。所有连接都使用你自己的 SSH 密钥，删除前的检查由每台 Mac自行完成。
@@ -120,10 +131,10 @@ scp engine/target/release/disk-manager mini.local:.local/bin/
 
 ## 终端与编程智能体
 
-应用和命令行使用同一个引擎。构建之后，把它复制到 `PATH` 中的文件夹：
+命令行程序就在应用内。把它链接到 `PATH` 中的文件夹：
 
 ```sh
-cp engine/target/release/disk-manager ~/.local/bin/
+ln -s "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" ~/.local/bin/
 
 disk-manager scan                    # 检查并说明，不删除任何内容
 disk-manager show worktree-1a2b3c    # 某个项目的全部信息
@@ -176,6 +187,7 @@ disk-manager log <text>              # 删除了什么，以及如何恢复
 cd engine && cargo test && cargo clippy --all-targets
 cd app && swift test        # 需要先用 --release 构建引擎
 app/pictures.sh             # 生成本页的图片
+app/release.sh              # 生成 DMG
 ```
 
 `engine/` 是负责查找、检查和删除的 Rust 程序。`app/` 包含窗口（SwiftUI）和菜单栏程序（AppKit）。保证安全删除的规则写在
@@ -183,4 +195,4 @@ app/pictures.sh             # 生成本页的图片
 
 ## 许可证
 
-[MIT](LICENSE)
+[MIT](LICENSE)。应用所含程序库的许可证可以在应用设置中查看。

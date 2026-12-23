@@ -33,6 +33,17 @@ public enum Settings {
         set { store.set(newValue, forKey: "opinions") }
     }
 
+    /// The version of the menu bar program that started last, so the window notices an old one.
+    public static var menuVersion: String? {
+        get { store.string(forKey: "menuVersion") }
+        set { store.set(newValue, forKey: "menuVersion") }
+    }
+
+    /// Both programs carry the same one.
+    public static var version: String {
+        ["CFBundleShortVersionString", "CFBundleVersion"].compactMap { Bundle.main.infoDictionary?[$0] as? String }.joined(separator: " ")
+    }
+
     public static func tell() {
         DistributedNotificationCenter.default().postNotificationName(changed, object: nil, userInfo: nil, deliverImmediately: true)
     }
@@ -92,7 +103,8 @@ public enum Machine {
         sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
         var text = [CChar](repeating: 0, count: size)
         sysctlbyname("machdep.cpu.brand_string", &text, &size, nil, 0)
-        return String(cString: text).replacingOccurrences(of: "Apple ", with: "")
+        let chip = String(cString: text)
+        return chip.hasPrefix("Intel") ? "Intel Mac" : chip.replacingOccurrences(of: "Apple ", with: "")
     }()
 
     public static func space() -> (free: Int64, total: Int64) {

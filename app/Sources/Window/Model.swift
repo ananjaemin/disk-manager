@@ -189,9 +189,29 @@ enum Helper {
         }
     }
 
-    static var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: Settings.menuID).isEmpty }
+    private static var running: [NSRunningApplication] { NSRunningApplication.runningApplications(withBundleIdentifier: Settings.menuID) }
 
-    static func sync() { if !isRunning { start() } }
+    /// Starts the menu bar program. Replacing the app in Finder leaves the old one running, and macOS ties
+    /// the login item to the exact program, so after an update both are renewed.
+    static func sync() {
+        // Opened from the disk image, or moved aside by macOS because it was: not a place to stay.
+        let path = Bundle.main.bundlePath
+        guard !path.hasPrefix("/Volumes/"), !path.contains("/AppTranslocation/") else { return }
+        Task {
+            if Settings.menuVersion != Settings.version {
+                let atLogin = atLogin
+                if atLogin { try? await service.unregister() }
+                running.forEach { $0.terminate() }
+                for _ in 0..<30 where !running.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                if atLogin {
+                    try? service.register()
+                    // macOS starts it with that.
+                    for _ in 0..<20 where running.isEmpty { try? await Task.sleep(for: .milliseconds(100)) }
+                }
+            }
+            if running.isEmpty { start() }
+        }
+    }
 
     static func start() {
         let app = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LoginItems/Disk Manager Menu.app")

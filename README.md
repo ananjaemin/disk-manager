@@ -37,8 +37,26 @@ Disk Manager checks those things **before** it offers anything.
 
 ## Install
 
-You need macOS 14 or newer, [Xcode](https://developer.apple.com/xcode/) and [Rust](https://rustup.rs). There is no
-ready-made download yet, so the script builds the app on your Mac.
+You need macOS 14 or newer, on Apple silicon or Intel.
+
+1. Download the **DMG** from the [latest release](https://github.com/ananjaemin/disk-manager/releases/latest).
+2. Open it and drag **Disk Manager** to Applications.
+3. Open the app. macOS says that it cannot check who made it. Close that message.
+4. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway**. Then click **Open**.
+
+Steps 3 and 4 are needed because the app is not signed with a paid Apple developer account. Apple explains them
+[here](https://support.apple.com/en-us/102445). If you would rather not, [build it yourself](#build-it-yourself).
+
+> [!IMPORTANT]
+> macOS then asks whether the app may read folders such as Documents, and may ask again after an update. Answer right
+> away: until you do, other programs can be kept waiting for those folders.
+
+The first check reads every folder and takes several minutes. Later ones take seconds. To have the menu bar item after
+every restart, turn on **Open at login** in the app's settings. To update, download the new DMG and replace the app.
+
+### Build it yourself
+
+This needs [Xcode](https://developer.apple.com/xcode/) and [Rust](https://rustup.rs), and skips steps 3 and 4:
 
 ```sh
 git clone https://github.com/ananjaemin/disk-manager.git
@@ -46,14 +64,8 @@ cd disk-manager
 app/install.sh
 ```
 
-This puts Disk Manager in `/Applications` and starts its menu bar item at login. Use `--no-login` to leave that out. Run
-it again to update.
-
-> [!IMPORTANT]
-> When you first open the app, and again after an update, macOS asks whether it may read folders such as Documents. Answer
-> right away: until you do, other programs can be kept waiting for those folders.
-
-The first check reads every folder and takes several minutes. Later ones take seconds.
+It puts Disk Manager in `/Applications` and starts its menu bar item at login. Use `--no-login` to leave that out. Run it
+again to update.
 
 ## What it looks at
 
@@ -107,10 +119,10 @@ back. Asking GitHub about a pull request starts `gh`, which briefly needs about 
 
 ## Your other Macs
 
-Copy the engine to the other Mac once, and again after an update:
+Copy the engine out of the app to the other Mac once, and again after an update:
 
 ```sh
-scp engine/target/release/disk-manager mini.local:.local/bin/
+scp "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" mini.local:.local/bin/
 ```
 
 Then add it under `hosts` in the [settings](#settings). It appears in the sidebar and in the menu bar. Everything goes
@@ -131,10 +143,10 @@ Apart from this and pull request lookups through your own `gh`, nothing leaves y
 
 ## Terminal and coding agents
 
-The app and the command line use the same engine. After building it, copy it to a folder in your `PATH`:
+The command line is inside the app. Link it to a folder in your `PATH`:
 
 ```sh
-cp engine/target/release/disk-manager ~/.local/bin/
+ln -s "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" ~/.local/bin/
 
 disk-manager scan                    # look and explain; deletes nothing
 disk-manager show worktree-1a2b3c    # everything known about one item
@@ -189,6 +201,7 @@ Turn off “Open at login” in the app's settings, quit the menu bar item, and 
 cd engine && cargo test && cargo clippy --all-targets
 cd app && swift test        # needs the engine built with --release
 app/pictures.sh             # draws the pictures on this page
+app/release.sh              # makes the DMG
 ```
 
 `engine/` is the Rust program that looks, checks and deletes. `app/` holds the window (SwiftUI) and the menu bar item
@@ -196,4 +209,4 @@ app/pictures.sh             # draws the pictures on this page
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The licenses of the libraries in the app are listed in its settings.
