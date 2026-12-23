@@ -13,16 +13,18 @@
 ![Rust](https://img.shields.io/badge/engine-Rust-5a54d0?style=flat-square&logo=rust&logoColor=white)
 ![Swift](https://img.shields.io/badge/app-Swift-b45c06?style=flat-square&logo=swift&logoColor=white)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.en.webp">
-  <img src="docs/images/hero-light.en.webp" alt="Disk Manager 的窗口和菜单栏面板" width="1000">
-</picture>
-
 </div>
+
+https://github.com/user-attachments/assets/1271d2a7-c75f-4c4c-9d78-4d0aa1d37a29
 
 清理工具知道哪些文件夹是缓存，却不知道某个 worktree 里还有未推送的提交，不知道某个脚本依赖着旧的模拟器，也不知道删除一个13 GB 的文件夹其实只能腾出 3 GB，因为其余部分是与别处共享的。
 
 Disk Manager 会在建议删除**之前**先检查这些。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.en.webp">
+  <img src="docs/images/hero-light.en.webp" alt="Disk Manager 的窗口和菜单栏面板" width="1000">
+</picture>
 
 ## 特点
 

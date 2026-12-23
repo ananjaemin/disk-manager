@@ -13,16 +13,18 @@
 ![Rust](https://img.shields.io/badge/engine-Rust-5a54d0?style=flat-square&logo=rust&logoColor=white)
 ![Swift](https://img.shields.io/badge/app-Swift-b45c06?style=flat-square&logo=swift&logoColor=white)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.en.webp">
-  <img src="docs/images/hero-light.en.webp" alt="Disk Manager のウインドウとメニューバーのパネル" width="1000">
-</picture>
-
 </div>
+
+https://github.com/user-attachments/assets/1271d2a7-c75f-4c4c-9d78-4d0aa1d37a29
 
 クリーナーは、どのフォルダがキャッシュかを知っています。しかし、worktree に未 push のコミットが残っていること、スクリプトが古いエミュレータに依存していること、13 GB のフォルダを削除しても残りは共有されていて 3 GB しか空かないことは知りません。
 
 Disk Manager は、削除を提案する**前に**こうした点を確認します。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.en.webp">
+  <img src="docs/images/hero-light.en.webp" alt="Disk Manager のウインドウとメニューバーのパネル" width="1000">
+</picture>
 
 ## 特長
 
