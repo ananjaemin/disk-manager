@@ -65,6 +65,9 @@ struct DeviceView: View {
             if device.work == .scanning {
                 ProgressView().controlSize(.small)
                 Text(t("Checking…")).font(.system(size: 12)).foregroundStyle(p.ink2.ui)
+            } else if device.isThinking {
+                ProgressView().controlSize(.small)
+                Text(t("The AI is looking")).font(.system(size: 12)).foregroundStyle(p.ink2.ui)
             } else if let plan = device.plan {
                 Text(t("Checked {}", [ago(plan.createdAt)])).font(.system(size: 12)).foregroundStyle(p.ink2.ui)
             }
@@ -82,6 +85,7 @@ struct DeviceView: View {
                 Label(t("{} items are in use and left alone: {}", [String(used.count), used.prefix(3).map(\.title).joined(separator: ", ")]), systemImage: "lock")
             }
             if let problem = device.problem { Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(p.warn.ui) }
+            if let problem = device.aiProblem { Label(t("No AI opinions: {}", [problem]), systemImage: "exclamationmark.triangle") }
             if let warnings = device.plan?.warnings, !warnings.isEmpty {
                 Label(t("Not everything could be checked: {}", [warnings.prefix(3).joined(separator: "; ")]), systemImage: "exclamationmark.triangle").foregroundStyle(p.warn.ui)
             }
@@ -223,6 +227,7 @@ private struct GroupRow: View {
                                 .font(.system(size: 12)).foregroundStyle(p.ink2.ui).lineLimit(1)
                         }
                         Spacer(minLength: 8)
+                        if let one, let opinion = device.opinions[one.id], tells(opinion) { AdviceTag(opinion: opinion) }
                         Text(size(group.bytes)).fontWeight(.semibold).monospacedDigit()
                         Image(systemName: one == nil ? "chevron.right" : "info.circle").font(.system(size: one == nil ? 10 : 14, weight: one == nil ? .bold : .regular))
                             .rotationEffect(.degrees(open && one == nil ? 90 : 0)).foregroundStyle(p.ink3.ui).frame(width: 20)
@@ -238,8 +243,17 @@ private struct GroupRow: View {
                     row(selected: device.detail == i.id) {
                         if ticks { Tick(state: device.chosen.contains(i.id), label: i.name) { device.pick([i], !device.chosen.contains(i.id)) } }
                         Button { device.detail = device.detail == i.id ? nil : i.id } label: {
-                            HStack { Text(i.title).lineLimit(1).truncationMode(.middle); Spacer(minLength: 8); Text(size(i.size.sure)).monospacedDigit().foregroundStyle(p.ink2.ui).padding(.trailing, 31) }
-                                .frame(minHeight: 32).contentShape(.rect)
+                            let opinion = device.opinions[i.id]
+                            HStack(spacing: 11) {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(i.title).lineLimit(1).truncationMode(.middle)
+                                    if let opinion { Text(opinion.what).font(.system(size: 12)).foregroundStyle(p.ink2.ui).lineLimit(1) }
+                                }
+                                Spacer(minLength: 0)
+                                if let opinion, tells(opinion) { AdviceTag(opinion: opinion) }
+                                Text(size(i.size.sure)).monospacedDigit().foregroundStyle(p.ink2.ui).padding(.trailing, 31)
+                            }
+                            .frame(minHeight: opinion == nil ? 32 : 44).contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                     }
@@ -250,6 +264,9 @@ private struct GroupRow: View {
             }
         }
     }
+
+    /// Agreeing with “safe to delete” says nothing new.
+    private func tells(_ o: Opinion) -> Bool { !ticks || o.advice != .delete }
 
     private func row(selected: Bool, @ViewBuilder _ content: () -> some View) -> some View {
         RowBody(selected: selected) { content() }
@@ -271,6 +288,19 @@ private struct RowBody<Content: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(selected ? p.accent.ui.opacity(p.dark ? 0.15 : 0.1) : over ? p.ink.ui.opacity(0.04) : .clear)
             .onHover { over = $0 }
+    }
+}
+
+/// The AI's view in a word. Outlined, so it is not taken for the checked verdict.
+struct AdviceTag: View {
+    @Environment(\.palette) private var p
+    var opinion: Opinion
+
+    var body: some View {
+        let color = opinion.advice == .delete ? p.accent.ui : opinion.advice == .keep ? p.warn.ui : p.ink2.ui
+        Text("AI · " + opinion.title).font(.system(size: 11, weight: .medium)).foregroundStyle(color).lineLimit(1).fixedSize()
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .overlay(Capsule().strokeBorder(color.opacity(0.35)))
     }
 }
 

@@ -83,6 +83,12 @@ public final class Engine: @unchecked Sendable {
         return try JSONDecoder().decode(Cleaned.self, from: data)
     }
 
+    /// Always asked from this Mac, also about another one's items.
+    public func advise(host: String?) async throws -> Advised {
+        let data = try await run(["advise"] + (host.map { [Files.file($0).path] } ?? []) + ["--json", "--language", language])
+        return try JSONDecoder().decode(Advised.self, from: data)
+    }
+
     public func log(host: String?) async throws -> [LogEntry] {
         try JSONDecoder().decode([LogEntry].self, from: try await run(["log", "--json"], host: host)).reversed()
     }

@@ -46,10 +46,11 @@ pub struct Run<'a> {
     args: Vec<&'a str>,
     cwd: Option<&'a str>,
     timeout: Duration,
+    input: Vec<u8>,
 }
 
 pub fn cmd<'a>(program: &'a str, args: &[&'a str]) -> Run<'a> {
-    Run { program, args: args.to_vec(), cwd: None, timeout: Duration::from_secs(60) }
+    Run { program, args: args.to_vec(), cwd: None, timeout: Duration::from_secs(60), input: vec![] }
 }
 
 impl<'a> Run<'a> {
@@ -68,12 +69,18 @@ impl<'a> Run<'a> {
         self
     }
 
+    /// What the program reads. Unlike arguments, no other program can see it.
+    pub fn input(mut self, input: Vec<u8>) -> Self {
+        self.input = input;
+        self
+    }
+
     /// Calls `each` with every piece of output between `end` bytes.
     pub fn split(&self, end: u8, mut each: impl FnMut(&str)) -> Ended {
         let mut command = Command::new(self.program);
         // English messages, but UTF-8: under `C`, ps escapes names like `새 폴더`.
         command.args(&self.args).env("LC_ALL", "en_US.UTF-8").env("GIT_OPTIONAL_LOCKS", "0");
-        command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0);
+        command.stdin(if self.input.is_empty() { Stdio::null() } else { Stdio::piped() }).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0);
         if let Some(dir) = self.cwd {
             command.current_dir(dir);
         }
@@ -84,6 +91,7 @@ impl<'a> Run<'a> {
         let group = child.id() as i32;
         RUNNING.store(group, SeqCst);
         let (mut out, mut err) = (BufReader::new(child.stdout.take().unwrap()), child.stderr.take().unwrap());
+        let stdin = child.stdin.take();
         let (done, waiting) = channel::<()>();
         let timeout = self.timeout * PATIENCE.load(Relaxed);
         let small = || std::thread::Builder::new().stack_size(64 * 1024);
@@ -96,6 +104,9 @@ impl<'a> Run<'a> {
                 }
                 late
             });
+            if let Some(mut stdin) = stdin {
+                let _ = small().spawn_scoped(s, move || std::io::Write::write_all(&mut stdin, &self.input));
+            }
             let errors = small().spawn_scoped(s, move || {
                 let mut text = Vec::new();
                 let _ = (&mut err).take(8192).read_to_end(&mut text);
@@ -207,6 +218,12 @@ mod tests {
         let start = std::time::Instant::now();
         assert_eq!(quiet.output().0.code, None);
         assert!(start.elapsed() < Duration::from_secs(5));
+    }
+
+    #[test]
+    fn input_longer_than_a_pipe_arrives() {
+        let long = vec![b'x'; 300_000];
+        assert_eq!(cmd("wc", &["-c"]).input(long).must().unwrap(), "300000");
     }
 
     #[test]

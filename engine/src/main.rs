@@ -1,3 +1,4 @@
+use disk_manager::advise::advise;
 use disk_manager::clean::{clean, needs_discard, refuse};
 use disk_manager::config::{self, Config};
 use disk_manager::process::{be_polite, stop_together};
@@ -6,7 +7,7 @@ use disk_manager::scan::scan;
 use disk_manager::sizes::Sizes;
 use disk_manager::store::{LogEntry, Sample, each_log, each_sample, load_plan, pretty, save_plan, save_sample, save_summary};
 use disk_manager::types::{Item, Kind};
-use disk_manager::util::{DAY, Result, disk_space, gib, iso, now, parse_iso, tilde};
+use disk_manager::util::{DAY, Result, disk_space, gib, iso, now, parse_iso, read_json, tilde};
 use disk_manager::timer;
 use serde::Serialize;
 use serde_json::json;
@@ -22,6 +23,8 @@ const HELP: &str = "disk-manager: find what fills a developer Mac and delete it 
       --background        slower, on the efficiency cores: for scans nobody waits for
       --quiet             only save the plan and its summary
   show <id>               everything known about one item of the latest scan
+  advise [plan file]      ask the AI from the config what the items of a scan were for
+      --language <name>   the language of its answer
   clean <plan> <id>...    check the items again, then delete them
       --confirmed         a person has approved exactly these items (needed without a terminal)
       --discard           one item: back up its unsaved work, then delete it
@@ -39,6 +42,7 @@ struct Args {
     words: Vec<String>,
     kind: Option<String>,
     host: Option<String>,
+    language: Option<String>,
     /// Everything except --host, to run on another Mac.
     rest: Vec<String>,
     json: bool,
@@ -64,10 +68,13 @@ fn parse(given: impl Iterator<Item = String>) -> Result<Args> {
             Some((name, value)) => (name.to_string(), Some(value.to_string())),
             None => (arg.clone(), None),
         };
-        if name == "--host" || name == "--kind" {
+        if ["--host", "--kind", "--language"].contains(&name.as_str()) {
             let value = value.or_else(|| given.next()).ok_or_else(|| format!("{name} needs a value"))?;
             if name == "--host" {
                 args.host = Some(value);
+            } else if name == "--language" {
+                args.rest.push(format!("--language={value}"));
+                args.language = Some(value);
             } else {
                 args.rest.push(format!("--kind={value}"));
                 args.kind = Some(value);
@@ -156,6 +163,15 @@ fn run() -> Result<i32> {
             let item = plan.items.iter().find(|i| i.id == id).ok_or_else(|| format!("{id} is not in the latest scan"))?;
             print(args.json, item, || render::item(item))?;
             Ok(0)
+        }
+        "advise" => {
+            let plan = match rest.first() {
+                Some(file) => read_json(file)?,
+                None => load_plan(&config, "latest")?,
+            };
+            let result = advise(&config, &plan, args.language.as_deref().unwrap_or("English"), &mut progress)?;
+            print(args.json, &result, || render::advised(&plan, &result))?;
+            Ok(i32::from(result.problem.is_some()))
         }
         "clean" => {
             let Some((plan_id, ids)) = rest.split_first().filter(|(_, ids)| !ids.is_empty()) else {

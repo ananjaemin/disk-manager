@@ -63,6 +63,10 @@ final class Device: Identifiable {
     var detail: String?
     /// What the last delete did, until something else is chosen.
     var done: Cleaned?
+    /// What the AI thinks, by item.
+    var opinions: [String: Opinion] = [:]
+    private(set) var isThinking = false
+    private(set) var aiProblem: String?
     /// Items waiting for a yes.
     var asking: Asking?
 
@@ -108,8 +112,25 @@ final class Device: Identifiable {
             do {
                 show(try await engine.scan(host: host))
                 checked = Date()
+                advise()
             } catch { problem = error.localizedDescription }
             work = .none
+        }
+    }
+
+    /// Asks only about items that are new or changed: the engine remembers the rest.
+    func advise() {
+        guard Settings.opinions, Files.ai() != nil, plan != nil, !isThinking else { return }
+        isThinking = true
+        aiProblem = nil
+        Task {
+            // An engine of its own: closing the window or a new scan must not mix with it.
+            do {
+                let advised = try await Engine().advise(host: host)
+                if Settings.opinions { opinions = advised.opinions }
+                aiProblem = advised.problem
+            } catch { aiProblem = error.localizedDescription }
+            isThinking = false
         }
     }
 

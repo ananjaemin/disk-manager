@@ -22,6 +22,7 @@ struct DetailView: View {
                     }
                     Text(item.title).font(.system(size: 17, weight: .bold)).padding(.top, 12).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                     Text(verdict).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(tone).padding(.top, 3)
+                    if let opinion = device.opinions[item.id] { say(opinion).padding(.top, 14) }
                     Divider().padding(.top, 14)
                     ForEach(facts, id: \.0) { label, value in fact(label, value) }
                     if !item.loses.isEmpty { list(t("Gone for good"), item.losses) }
@@ -65,6 +66,18 @@ struct DetailView: View {
         all.append((t("Space freed"), space))
         if let path = item.path { all.append((t("Where"), (path as NSString).abbreviatingWithTildeInPath)) }
         return all
+    }
+
+    private func say(_ o: Opinion) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(t("AI opinion, not a checked fact")).font(.system(size: 11.5)).foregroundStyle(p.ink3.ui)
+            Text(o.title).fontWeight(.semibold)
+            Text(o.what).foregroundStyle(p.ink2.ui)
+            Text(o.why)
+        }
+        .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(11)
+        .background(p.accent.ui.opacity(p.dark ? 0.12 : 0.07), in: .rect(cornerRadius: 10))
     }
 
     private func fact(_ label: String, _ value: String) -> some View {

@@ -22,6 +22,17 @@ pub struct Host {
     pub command: String,
 }
 
+/// An AI that gives opinions. Without it nothing leaves this Mac for one.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Ai {
+    /// The full address, ending in `/chat/completions` or `/messages`.
+    pub url: String,
+    pub model: String,
+    /// A file that holds only the key.
+    pub key_file: Option<String>,
+}
+
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct Config {
@@ -39,6 +50,7 @@ pub struct Config {
     pub idle_days: IdleDays,
     /// Other Macs, reached over SSH. `command` starts disk-manager there.
     pub hosts: BTreeMap<String, Host>,
+    pub ai: Option<Ai>,
     /// Plans, the log and backups. Not a setting.
     #[serde(skip)]
     pub state: String,
@@ -55,6 +67,7 @@ impl Default for Config {
             protect: vec![],
             idle_days: IdleDays::default(),
             hosts: BTreeMap::new(),
+            ai: None,
             state: std::env::var("DISK_MANAGER_STATE").unwrap_or_else(|_| home(".local/state/disk-manager")),
         }
     }
@@ -94,6 +107,9 @@ pub fn load(file: &str) -> Result<Config> {
     // Missing reference folders stay, so the search reports that it was incomplete. Missing protected
     // paths stay too: a typo must not silently drop protection.
     config.repo_roots.retain(|p| exists(p));
+    if let Some(file) = config.ai.as_mut().and_then(|ai| ai.key_file.as_mut()) {
+        *file = expand(file);
+    }
     Ok(config)
 }
 

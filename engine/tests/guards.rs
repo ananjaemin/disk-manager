@@ -1,7 +1,8 @@
 mod common;
 use common::{Temp, Worker, sh};
 use disk_manager::clean::{assert_removable, changed, refuse};
-use disk_manager::config::{Config, load};
+use disk_manager::advise::advise;
+use disk_manager::config::{Ai, Config, load};
 use disk_manager::history::{claude_sessions, t3_threads};
 use disk_manager::measure::measure;
 use disk_manager::render::size_text;
@@ -327,6 +328,55 @@ fn a_damaged_t3_code_database_is_an_error_not_an_empty_history() {
 
 fn cli(t: &Temp, args: &[&str]) -> std::process::Output {
     Command::new(env!("CARGO_BIN_EXE_disk-manager")).args(args).env("DISK_MANAGER_STATE", t.at("state")).output().unwrap()
+}
+
+/// An AI on this Mac that gives one answer to everybody, and hands over what it was sent.
+fn fake_ai(answer: &str) -> (String, std::sync::mpsc::Receiver<String>) {
+    use std::io::{Read, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/v1/messages", listener.local_addr().unwrap());
+    let (send, heard) = std::sync::mpsc::channel();
+    let body = serde_json::json!({ "content": [{ "type": "text", "text": answer }] }).to_string();
+    std::thread::spawn(move || {
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let (mut got, mut piece) = (Vec::new(), [0u8; 4096]);
+            loop {
+                let n = stream.read(&mut piece).unwrap();
+                got.extend_from_slice(&piece[..n]);
+                let text = String::from_utf8_lossy(&got).into_owned();
+                let Some((head, rest)) = text.split_once("\r\n\r\n") else { continue };
+                let length = head.lines().find_map(|l| l.to_lowercase().strip_prefix("content-length: ").map(|n| n.parse::<usize>().unwrap())).unwrap();
+                if rest.len() >= length {
+                    let _ = send.send(text);
+                    break;
+                }
+            }
+            write!(stream, "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len()).unwrap();
+        }
+    });
+    (url, heard)
+}
+
+#[test]
+fn an_opinion_is_asked_for_once_and_file_contents_stay_here() {
+    let t = Temp::new();
+    let (url, heard) = fake_ai(r#"{"opinions": [{"id": "cache-1", "what": "old builds", "advice": "delete", "why": "comes back"}]}"#);
+    let secret = t.file("secrets/key", "s3cret\n");
+    let holder = t.file("cache/.env", "PASSWORD=hunter2");
+    let config = Config { state: t.at("state"), ai: Some(Ai { url, model: "m".into(), key_file: Some(secret) }), ..Config::default() };
+    let own = Item { path: Some(parent(&holder).to_string()), size: Size { min: Some(1), max: 9 * MIB }, name: "say \"hi\" \\ now".into(), ..item() };
+    let plan = Plan { items: vec![own, Item { id: "cache-2".into(), verdict: Verdict::Blocked, ..item() }], ..plan(iso(now())) };
+    let first = advise(&config, &plan, "Korean", &mut |_| ()).unwrap();
+    assert_eq!((first.asked, first.problem, first.opinions["cache-1"].what.as_str()), (1, None, "old builds"));
+    let sent = heard.recv().unwrap();
+    assert!(sent.contains("Bearer s3cret") && sent.contains("Korean") && !sent.contains("hunter2") && !sent.contains("cache-2"));
+    let again = advise(&config, &plan, "Korean", &mut |_| ()).unwrap();
+    assert_eq!((again.asked, again.opinions.len()), (0, 1));
+    assert!(heard.try_recv().is_err());
+    // An AI that is away is a problem to show, not a failed scan.
+    let gone = Config { ai: Some(Ai { url: "http://127.0.0.1:9/v1/messages".into(), model: "m".into(), key_file: None }), ..config };
+    assert!(advise(&gone, &plan, "English", &mut |_| ()).unwrap().problem.unwrap().contains("could not be reached"));
 }
 
 #[test]

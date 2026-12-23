@@ -1,3 +1,4 @@
+use crate::advise::Advised;
 use crate::clean::{Cleaned, Refusal};
 use crate::text::join;
 use crate::types::{Item, Kind, Plan, Size, Verdict};
@@ -90,6 +91,20 @@ pub fn item(item: &Item) -> String {
         let day = h.at.as_deref().and_then(|a| a.get(..10)).unwrap_or("-");
         let state = if h.live { " (running)" } else if h.open { " (open)" } else { "" };
         row(once(i, "History"), &format!("{day}  {}: {}{state}  {}", h.source, h.title, tilde(&h.reference)));
+    }
+    out
+}
+
+pub fn advised(plan: &Plan, result: &Advised) -> String {
+    let mut out = format!("Opinions of {}, not checked facts\n", result.model);
+    for item in &plan.items {
+        if let Some(o) = result.opinions.get(&item.id) {
+            let advice = serde_json::json!(o.advice);
+            let _ = write!(out, "\n{:<7} {}  {}\n        {}\n        {}\n", advice.as_str().unwrap_or(""), item.id, item.name, o.what, o.why);
+        }
+    }
+    if let Some(problem) = &result.problem {
+        let _ = write!(out, "\n{problem}");
     }
     out
 }
