@@ -5,8 +5,9 @@ description: Free disk space on the user's Macs with disk-manager. Use when the 
 
 # disk-manager
 
-Run `node <repo>/src/cli.ts`. Other Macs are in `hosts` in `~/.config/disk-manager/config.json`;
-add `--host <name>` to reach one. A scan takes several minutes, so run it in the background.
+Run `disk-manager`, or `<repo>/engine/target/release/disk-manager`. Other Macs are in `hosts` in `~/.config/disk-manager/config.json`;
+add `--host <name>` to reach one. The first scan takes several minutes, so run it in the
+background. Later ones take seconds.
 
 ## 1. Scan and investigate
 

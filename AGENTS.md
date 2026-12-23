@@ -1,11 +1,17 @@
 # disk-manager
 
-macOS only. TypeScript run directly by Node, with no runtime dependencies and no build step.
+macOS only. `engine/` is a Rust program that runs on demand and exits. Low memory and processor use come
+first, right after safety.
 
-- Run `pnpm check` before you finish. Tests use real git worktrees and processes in a temp folder.
+- Run `cargo test` and `cargo clippy --all-targets` in `engine/` before you finish. Tests use real git worktrees and processes in a temp folder.
 - A check that cannot run must never look like a check that passed. Use `must` for commands whose
-  answer decides a delete, and `run` only when failure adds a doubt.
-- Every delete goes through `clean` in `src/clean.ts`, which looks at the item again first.
+  answer decides a delete, and `output` only when failure adds a doubt.
+- Every delete goes through `clean` in `engine/src/clean.rs`, which looks at the item again first. That
+  second look must not use anything remembered: `Sizes::Remembered` and `answers.json` are for scans.
+- A remembered answer may make an item look less finished than it is, never more. The one exception is
+  a commit found in the main branch, which is believed for a week.
+- Before adding a program to run or a folder to read, measure it. Reading files is the main cost, so
+  read less instead of faster. `scan` prints what each step cost.
 - Blockers stop a delete. Doubts are shown to a person. Add a new rule to a collector as one of them.
 - This repository is meant to be public. Keep names of people, companies, hosts and private projects
   out of code, tests and docs. They belong in the user's config.
