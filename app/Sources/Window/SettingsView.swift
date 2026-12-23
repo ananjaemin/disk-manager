@@ -7,6 +7,8 @@ struct SettingsView: View {
     @State private var number = Settings.number
     @State private var daily = Settings.daily
     @State private var atLogin = Helper.atLogin
+    @State private var opinions = Settings.opinions
+    private let ai = Files.ai()
 
     var body: some View {
         ScrollView {
@@ -23,6 +25,13 @@ struct SettingsView: View {
                     Text(t("Dark")).tag(Settings.Look.dark)
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
+                Heading(title: t("AI opinions"))
+                Card {
+                    line(ai.map { t("Ask {}", [$0]) } ?? t("No AI is set up"),
+                         ai == nil ? t("See “AI opinions” in the README") : t("Sends names and titles, never what is in a file. It changes no verdict")) {
+                        if ai != nil { Toggle(t("AI opinions"), isOn: $opinions).toggleStyle(.switch).labelsHidden() }
+                    }
+                }
                 Heading(title: t("Menu bar"))
                 Card {
                     line(t("Free space next to the icon"), t("A number says more than an icon, but takes room")) {
@@ -41,6 +50,10 @@ struct SettingsView: View {
             }
             .padding(22)
         }
+        .onChange(of: opinions) {
+            Settings.opinions = opinions
+            for d in model.devices { if opinions { d.advise() } else { d.opinions = [:] } }
+        }
         .onChange(of: number) { Settings.number = number }
         .onChange(of: daily) { Settings.daily = daily }
         .onChange(of: atLogin) { Helper.atLogin = atLogin; atLogin = Helper.atLogin }
@@ -50,7 +63,7 @@ struct SettingsView: View {
         HStack {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).fontWeight(.semibold)
-                Text(note).font(.system(size: 12)).foregroundStyle(p.ink2.ui)
+                Text(note).font(.system(size: 12)).foregroundStyle(p.ink2.ui).fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
             control()

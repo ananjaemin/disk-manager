@@ -27,6 +27,12 @@ public enum Settings {
         set { store.set(newValue, forKey: "daily"); tell() }
     }
 
+    /// Off stops all questions to the AI. On does nothing until one is set up.
+    public static var opinions: Bool {
+        get { store.object(forKey: "opinions") as? Bool ?? true }
+        set { store.set(newValue, forKey: "opinions") }
+    }
+
     public static func tell() {
         DistributedNotificationCenter.default().postNotificationName(changed, object: nil, userInfo: nil, deliverImmediately: true)
     }
@@ -42,11 +48,16 @@ public enum Files {
     public static let state = env["DISK_MANAGER_STATE"].map { URL(fileURLWithPath: $0) } ?? home.appendingPathComponent(".local/state/disk-manager")
     static let config = (env["XDG_CONFIG_HOME"].map { URL(fileURLWithPath: $0) } ?? home.appendingPathComponent(".config")).appendingPathComponent("disk-manager/config.json")
 
-    /// Other Macs from the engine's settings, by name.
-    public static func hosts() -> [String] {
-        guard let data = try? Data(contentsOf: config), let all = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
-        return ((all["hosts"] as? [String: Any]) ?? [:]).keys.sorted()
+    private static func settings(_ name: String) -> [String: Any] {
+        guard let data = try? Data(contentsOf: config), let all = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        return all[name] as? [String: Any] ?? [:]
     }
+
+    /// Other Macs from the engine's settings, by name.
+    public static func hosts() -> [String] { settings("hosts").keys.sorted() }
+
+    /// The model that gives opinions, if one is set up.
+    public static func ai() -> String? { settings("ai")["model"] as? String }
 
     public static func summary(_ host: String?) -> Summary? {
         read(host.map { state.appendingPathComponent("hosts/\($0).summary.json") } ?? state.appendingPathComponent("summary.json"))
@@ -59,6 +70,8 @@ public enum Files {
         let last = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { $0.hasSuffix(".json") }.max()
         return last.flatMap { read(folder.appendingPathComponent($0)) }
     }
+
+    static func file(_ host: String) -> URL { state.appendingPathComponent("hosts/\(host).json") }
 
     public static func keep(_ plan: Data, _ summary: Summary, host: String) throws {
         let folder = state.appendingPathComponent("hosts")

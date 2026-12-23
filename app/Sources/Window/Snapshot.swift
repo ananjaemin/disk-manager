@@ -14,6 +14,7 @@ enum Snapshot {
         }
         let model = { () -> Model in
             let m = Model(devices: [Device(host: nil, plan: plan), Device(host: "studio"), Device(host: "air")])
+            if let url = resource("opinions.json"), let data = try? Data(contentsOf: url) { m.devices[0].opinions = (try? JSONDecoder().decode([String: Opinion].self, from: data)) ?? [:] }
             m.devices[2].problem = "ssh: connect to host air port 22: Operation timed out"
             return m
         }

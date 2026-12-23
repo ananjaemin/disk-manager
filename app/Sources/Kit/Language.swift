@@ -1,8 +1,12 @@
 import Foundation
 
+private let wanted = ProcessInfo.processInfo.environment["DISK_MANAGER_LANGUAGE"] ?? Locale.preferredLanguages.first ?? "en"
+
+/// For the AI, which can write more languages than the app has.
+let language = Locale(identifier: "en").localizedString(forIdentifier: wanted) ?? "English"
+
 /// English sentences are their own keys. `ko.json` holds the Korean for them, including the engine's.
 private let korean: [String: String] = {
-    let wanted = ProcessInfo.processInfo.environment["DISK_MANAGER_LANGUAGE"] ?? Locale.preferredLanguages.first ?? "en"
     guard wanted.hasPrefix("ko"), let url = resource("ko.json"), let data = try? Data(contentsOf: url) else { return [:] }
     return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
 }()

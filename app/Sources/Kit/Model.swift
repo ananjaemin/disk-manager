@@ -91,6 +91,22 @@ public struct Cleaned: Codable, Sendable {
     public init(outcomes: [Outcome], before: Int64, after: Int64) { (self.outcomes, self.before, self.after) = (outcomes, before, after) }
 }
 
+/// What an AI thinks an item was for. It is shown, and changes nothing else.
+public struct Opinion: Codable, Hashable, Sendable {
+    public enum Advice: String, Codable, Sendable { case delete, keep, look }
+    public var what: String, advice: Advice, why: String
+
+    public var title: String {
+        switch advice {
+        case .delete: t("Can probably go")
+        case .keep: t("Better kept")
+        case .look: t("Check first")
+        }
+    }
+}
+
+public struct Advised: Codable, Sendable { public var opinions: [String: Opinion], problem: String? }
+
 public struct LogEntry: Codable, Sendable {
     public var at: String, event: String, plan: String, item: Item
     public var freed: Int64?, backup: String?, error: String?

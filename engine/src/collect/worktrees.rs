@@ -290,13 +290,16 @@ struct PullRequest {
 }
 
 /// Where a commit stands in the repository's history.
-#[derive(Clone, Copy, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Standing {
     /// Seconds since 1970.
     committed: i64,
     in_main: bool,
     /// Commits that are on no remote branch.
     unpushed: u64,
+    /// Titles of the last commits: what the work was about.
+    #[serde(default)]
+    subjects: Vec<String>,
 }
 
 impl Standing {
@@ -304,7 +307,10 @@ impl Standing {
         let in_main = git(cwd, &["merge-base", "--is-ancestor", head, "refs/remotes/origin/HEAD"]).output().0.code == Some(0);
         let count = |args: &[&str]| -> Result<i64> { git(cwd, args).must()?.parse().map_err(|_| format!("git {} gave no number", args[0])) };
         let unpushed = if in_main { 0 } else { count(&["rev-list", "--count", head, "--not", "--remotes"])? as u64 };
-        Ok(Standing { committed: count(&["log", "-1", "--format=%ct", head])?, in_main, unpushed })
+        let log = git(cwd, &["log", "-5", "--format=%ct %s", head]).must()?;
+        let lines: Vec<(&str, &str)> = log.lines().filter_map(|l| l.split_once(' ')).collect();
+        let committed = lines.first().and_then(|(at, _)| at.parse().ok()).ok_or("git gave no commit time")?;
+        Ok(Standing { committed, in_main, unpushed, subjects: lines.iter().map(|(_, s)| s.to_string()).collect() })
     }
 }
 
@@ -350,11 +356,11 @@ impl Answers {
     fn standing(&mut self, repo: &str, cwd: &str, head: &str) -> Result<Standing> {
         let key = format!("{repo} {head}");
         if let Some(known) = self.in_main.get(&key) {
-            return Ok(known.value);
+            return Ok(known.value.clone());
         }
         let value = Standing::read(cwd, head)?;
         if value.in_main {
-            self.in_main.insert(key, Answer { at: now(), value });
+            self.in_main.insert(key, Answer { at: now(), value: value.clone() });
             self.changed = true;
         }
         Ok(value)
@@ -451,7 +457,7 @@ fn describe(ctx: &mut Context, answers: &mut Answers, noise: &[Regex], repo: &st
     let saved = branch.is_some() || !git(repo, &[&["for-each-ref", "--count=1", "--contains", &head, "--format=%(refname)"], &LASTING[..]].concat()).must()?.is_empty();
     judge.block(!saved, || say!("its commits are on no branch or tag"));
 
-    let Standing { committed, in_main, unpushed } = answers.standing(repo, cwd, &head)?;
+    let Standing { committed, in_main, unpushed, subjects } = answers.standing(repo, cwd, &head)?;
     // Nothing a pull request says can unblock an item, so the network is left alone.
     let pr = match &branch {
         Some(branch) if !in_main && !judge.blocked() => answers.pull_request(repo, cwd, branch, &head).unwrap_or_else(|e| {
@@ -525,7 +531,7 @@ fn describe(ctx: &mut Context, answers: &mut Answers, noise: &[Regex], repo: &st
         history: from_github.into_iter().chain(history).collect(),
         facts: facts! {
             "head": head, "branch": branch, "uncommitted": work.len(), "toolLeftovers": tree.noise.len(),
-            "unpushed": unpushed, "merged": merged, "sizeAsOf": size.as_of.map(iso), "watchedBy": (!using.passive.is_empty()).then(|| using.passive.join(", ")),
+            "unpushed": unpushed, "merged": merged, "commits": subjects, "sizeAsOf": size.as_of.map(iso), "watchedBy": (!using.passive.is_empty()).then(|| using.passive.join(", ")),
         },
         fingerprint: hash(&(&head, &branch, unpushed, &tree.marks, work)),
         loses: work.iter().cloned().chain(ignored.iter().map(|f| format!("ignored: {f}"))).collect(),

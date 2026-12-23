@@ -59,6 +59,23 @@ it may read folders such as Documents.
 
 Sizes in the app count gigabytes like System Settings does (1000³ bytes). The command line uses 1024³.
 
+## AI opinions
+
+An AI can say in a sentence what an item was for and whether it can probably go. Its answer is marked as an
+opinion. It changes no verdict, ticks nothing and deletes nothing. It is off until you name one in the settings:
+
+```json
+"ai": { "url": "https://api.example.com/v1/chat/completions", "model": "some-model", "keyFile": "~/.config/disk-manager/ai-key" }
+```
+
+Any address that ends in `/chat/completions` (OpenAI's format) or `/messages` (Anthropic's) works, also one on this
+Mac such as Ollama. `keyFile` holds only the key and can be left out.
+
+- **Sent:** names, paths, titles of commits, pull requests and agent sessions, names of unsaved files, and the
+  reasons for the verdict. What is in a file is never sent.
+- Answers are remembered for two weeks. Only items that are new or changed are asked about again.
+- In the terminal: `disk-manager advise --language Korean`.
+
 ## What it costs
 
 The engine runs when asked and exits, so nothing stays in memory. On a Mac with 63 items in 71 folders
@@ -92,7 +109,8 @@ The second look before a delete never uses remembered answers.
 macOS shows open files only for your own user. A program running as root is noticed only when the
 folder is in its command line.
 
-Nothing leaves your Mac except pull request lookups through your own `gh`.
+Nothing leaves your Mac except pull request lookups through your own `gh`, and what an AI is told if you
+set one up.
 
 ## Settings
 
