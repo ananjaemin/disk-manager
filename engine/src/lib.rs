@@ -12,6 +12,7 @@ pub mod render;
 pub mod scan;
 pub mod sizes;
 pub mod store;
+pub mod text;
 pub mod timer;
 pub mod types;
 pub mod usage;

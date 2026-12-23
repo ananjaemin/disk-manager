@@ -1,3 +1,4 @@
+use crate::text::Text;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -79,16 +80,19 @@ pub enum Action {
 pub struct Item {
     pub id: String,
     pub kind: Kind,
+    /// Items a person decides about together: `build`, `orphan-build`, `download`, `leftover`, or the kind.
+    #[serde(default)]
+    pub group: String,
     pub name: String,
     pub path: Option<String>,
     pub size: Size,
-    pub what: String,
+    pub what: Text,
     pub last_activity: Option<Activity>,
     pub verdict: Verdict,
     /// Why the verdict is not `ready`. Empty when it is.
-    pub reasons: Vec<String>,
+    pub reasons: Vec<Text>,
     /// What it takes to get it back.
-    pub recovery: String,
+    pub recovery: Text,
     /// Things that would be gone for good.
     pub loses: Vec<String>,
     pub history: Vec<HistoryEntry>,
@@ -103,6 +107,9 @@ pub struct Item {
 pub struct Plan {
     pub id: String,
     pub host: String,
+    /// Such as `M1 Pro`: what people call it.
+    #[serde(default)]
+    pub chip: String,
     /// Which Mac this is, so a plan is never used on another one.
     pub machine: String,
     pub created_at: String,

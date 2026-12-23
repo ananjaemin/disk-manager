@@ -1,6 +1,7 @@
 use super::{Context, Judge, first, item_id};
 use crate::facts;
 use crate::process::{Run, cmd};
+use crate::say;
 use crate::sizes::{Tree, top};
 use crate::types::{Action, Activity, HistoryEntry, Item, Kind, Size};
 use crate::util::{
@@ -413,14 +414,14 @@ fn describe(ctx: &mut Context, answers: &mut Answers, noise: &[Regex], repo: &st
     let mut judge = Judge::default();
     judge.used(&using);
     judge.mounts(cwd);
-    judge.block(history.iter().any(|h| h.live), || "an agent is running in it now".into());
+    judge.block(history.iter().any(|h| h.live), || say!("an agent is running in it now"));
     let failed = &ctx.history.failed;
-    judge.block(!failed.is_empty(), || format!("could not read {} history, so an agent may be running in it", failed.join(", ")));
+    judge.block(!failed.is_empty(), || say!("could not read {} history, so an agent may be running in it", failed.join(", ")));
     // Commits of a submodule stay here after its folder is gone.
     let kept = !children(&format!("{git_dir}/modules")).is_empty();
-    judge.block(kept, || "it had submodules, whose commits may exist nowhere else".into());
-    judge.block(locked, || "locked with `git worktree lock`".into());
-    judge.block(!unfinished.is_empty(), || format!("unfinished git operation: {}", unfinished.join(", ")));
+    judge.block(kept, || say!("it had submodules, whose commits may exist nowhere else"));
+    judge.block(locked, || say!("locked with `git worktree lock`"));
+    judge.block(!unfinished.is_empty(), || say!("unfinished git operation: {}", unfinished.join(", ")));
 
     // Someone is working here, so it is not offered and git need not read it.
     let tree = if judge.blocked() {
@@ -443,12 +444,12 @@ fn describe(ctx: &mut Context, answers: &mut Answers, noise: &[Regex], repo: &st
         }
     };
     let Tree { work, ignored, .. } = &tree;
-    judge.block(tree.submodules > 0, || "it has submodules, which can hold their own unsaved work".into());
-    judge.block(!tree.nested.is_empty(), || format!("another worktree is inside it: {}", first(&tree.nested, 3)));
-    judge.block(tree.hidden > 0, || format!("git is told to ignore edits to {} file(s): see `git ls-files -v`", tree.hidden));
+    judge.block(tree.submodules > 0, || say!("it has submodules, which can hold their own unsaved work"));
+    judge.block(!tree.nested.is_empty(), || say!("another worktree is inside it: {}", first(&tree.nested, 3)));
+    judge.block(tree.hidden > 0, || say!("git is told to ignore edits to {} file(s): see `git ls-files -v`", tree.hidden));
     // A branch checked out here holds its own commits.
     let saved = branch.is_some() || !git(repo, &[&["for-each-ref", "--count=1", "--contains", &head, "--format=%(refname)"], &LASTING[..]].concat()).must()?.is_empty();
-    judge.block(!saved, || "its commits are on no branch or tag".into());
+    judge.block(!saved, || say!("its commits are on no branch or tag"));
 
     let Standing { committed, in_main, unpushed } = answers.standing(repo, cwd, &head)?;
     // Nothing a pull request says can unblock an item, so the network is left alone.
@@ -471,21 +472,26 @@ fn describe(ctx: &mut Context, answers: &mut Answers, noise: &[Regex], repo: &st
     }
     let idle = idle_days(Some(&last.at), ctx.now).unwrap_or(0);
 
-    judge.doubt(!work.is_empty(), || format!("{} uncommitted file(s)", work.len()));
+    judge.doubt(!work.is_empty(), || say!("{} uncommitted file(s)", work.len()));
     judge.doubt(!ignored.is_empty(), || {
-        let more = if ignored.len() > 4 { format!(" and {} more", ignored.len() - 4) } else { String::new() };
-        format!("ignored files git cannot restore: {}{more}", first(ignored, 4))
+        match ignored.len() {
+            ..5 => say!("ignored files git cannot restore: {}", first(ignored, 4)),
+            all => say!("ignored files git cannot restore: {} and {} more", first(ignored, 4), all - 4),
+        }
     });
     // GitHub keeps the commits of a merged pull request even after its branch is deleted.
-    judge.doubt(unpushed > 0 && !merged, || format!("{unpushed} commit(s) exist only on this Mac (the branch stays)"));
+    judge.doubt(unpushed > 0 && !merged, || say!("{} commit(s) exist only on this Mac (the branch stays)", unpushed));
     judge.doubt(!merged, || match &pr {
-        Some(pr) if pr.state == "MERGED" => format!("pull request #{} is merged, with newer commits here", pr.number),
-        Some(pr) => format!("pull request #{} is {}", pr.number, pr.state.to_lowercase()),
-        None => "no merged pull request found".into(),
+        Some(pr) if pr.state == "MERGED" => say!("pull request #{} is merged, with newer commits here", pr.number),
+        Some(pr) if pr.state == "OPEN" => say!("pull request #{} is open", pr.number),
+        Some(pr) => say!("pull request #{} was closed without merging", pr.number),
+        None => say!("no merged pull request found"),
     });
     judge.doubt(idle < ctx.config.idle_days.worktree, || {
-        let when = if idle == 0 { "today".to_string() } else { format!("{idle} day(s) ago") };
-        format!("last activity {when} ({})", last.source)
+        match idle {
+            0 => say!("last activity today ({})", last.source),
+            days => say!("last activity {} day(s) ago ({})", days, last.source),
+        }
     });
 
     let size = ctx.sizes.of(cwd, judge.need());
@@ -501,16 +507,20 @@ fn describe(ctx: &mut Context, answers: &mut Answers, noise: &[Regex], repo: &st
     Ok(Item {
         id: item_id(Kind::Worktree, cwd),
         kind: Kind::Worktree,
+        group: "worktree".into(),
         name: format!("{}/{}", base(repo), branch.as_deref().unwrap_or(base(cwd))),
         path: Some(cwd.to_string()),
         size: Size { min: size.min, max: size.max },
-        what: format!("Git worktree of {}{}", base(repo), pr.map(|pr| format!(": {}", pr.title)).unwrap_or_default()),
+        what: match pr {
+            Some(pr) => say!("Git worktree of {}: {}", base(repo), pr.title),
+            None => say!("Git worktree of {}", base(repo)),
+        },
         last_activity: Some(last),
         verdict,
         reasons,
         recovery: match &branch {
-            Some(_) => "The branch stays. Run `git worktree add` and install dependencies again.".into(),
-            None => format!("Check out commit {} again and install dependencies.", &head[..10.min(head.len())]),
+            Some(_) => say!("The branch stays. Run `git worktree add` and install dependencies again."),
+            None => say!("Check out commit {} again and install dependencies.", &head[..10.min(head.len())]),
         },
         history: from_github.into_iter().chain(history).collect(),
         facts: facts! {

@@ -1,0 +1,169 @@
+import AppKit
+import Kit
+import Observation
+import ServiceManagement
+
+@MainActor @Observable
+final class Model {
+    enum Page: Hashable { case device(String), log, settings }
+
+    var devices: [Device]
+    var page: Page
+    var theme = Settings.theme { didSet { Settings.theme = theme } }
+    var look = Settings.look { didSet { Settings.look = look } }
+
+    init(devices: [Device]? = nil) {
+        let all = devices ?? ([Device(host: nil)] + Files.hosts().map { Device(host: $0) })
+        self.devices = all
+        page = .device(all[0].id)
+    }
+
+    var current: Device? {
+        guard case let .device(id) = page else { return nil }
+        return devices.first { $0.id == id }
+    }
+
+    /// Shows the last results at once, then asks every Mac.
+    func start() {
+        devices.forEach { $0.load() }
+        devices.forEach { $0.scan() }
+    }
+
+    func name(_ device: Device) -> String {
+        let all = names(devices.map { ($0.host, $0.plan?.chip) })
+        return devices.firstIndex { $0 === device }.map { all[$0] } ?? device.name
+    }
+
+    func open(_ device: Device) {
+        page = .device(device.id)
+        if device.host != nil, !device.isBusy, device.checked == nil { device.scan() }
+    }
+}
+
+/// One Mac: what was found there, what is ticked, and what is happening.
+@MainActor @Observable
+final class Device: Identifiable {
+    enum Work: Equatable { case none, scanning, cleaning(String) }
+
+    let host: String?
+    let engine = Engine()
+    nonisolated var id: String { host ?? "" }
+    /// Before the Mac has said what it is.
+    var name: String { host == nil ? Machine.name : plan?.chip.flatMap { $0.isEmpty ? nil : $0 } ?? host! }
+
+    private(set) var plan: Plan?
+    private(set) var work = Work.none
+    /// Why the last attempt failed.
+    var problem: String?
+    /// When this window last got an answer.
+    private(set) var checked: Date?
+    var chosen: Set<String> = []
+    var opened: Set<String> = []
+    /// The item whose details are shown.
+    var detail: String?
+    /// What the last delete did, until something else is chosen.
+    var done: Cleaned?
+    /// Items waiting for a yes.
+    var asking: Asking?
+
+    struct Asking: Identifiable {
+        let id = UUID()
+        var items: [Item]
+        var discard: Bool
+    }
+
+    init(host: String?, plan: Plan? = nil) {
+        self.host = host
+        if let plan { show(plan); checked = Date() }
+    }
+
+    var isBusy: Bool { work != .none }
+    var isCleaning: Bool { if case .cleaning = work { true } else { false } }
+    var free: Int64? { host == nil ? Machine.space().free : plan?.free }
+    var total: Int64? { host == nil ? Machine.space().total : plan?.total }
+
+    func items(_ verdict: Verdict) -> [Item] { plan?.items.filter { $0.verdict == verdict } ?? [] }
+    var ready: [ItemGroup] { ItemGroup.of(items(.ready).filter { $0.size.max >= 1_000_000 }) }
+    var look: [ItemGroup] { ItemGroup.of(items(.check)) }
+    var picked: [Item] { items(.ready).filter { chosen.contains($0.id) } }
+    var shownItem: Item? { detail.flatMap { id in plan?.items.first { $0.id == id } } }
+
+    func load() { if let plan = Files.plan(host) { show(plan) } }
+
+    private func show(_ new: Plan) {
+        let known = Set(plan?.items.filter { $0.verdict == .ready }.map(\.id) ?? [])
+        let now = new.items.filter { $0.verdict == .ready }
+        // Keep what a person ticked or cleared. Only items that are new get the usual start.
+        let fresh = now.filter { !known.contains($0.id) && ItemGroup.startsChecked($0.group) }.map(\.id)
+        chosen = chosen.intersection(now.map(\.id)).union(fresh)
+        plan = new
+        if shownItem == nil { detail = nil }
+    }
+
+    func scan() {
+        guard !isBusy else { return }
+        work = .scanning
+        problem = nil
+        Task {
+            do {
+                show(try await engine.scan(host: host))
+                checked = Date()
+            } catch { problem = error.localizedDescription }
+            work = .none
+        }
+    }
+
+    func pick(_ items: [Item], _ on: Bool) {
+        done = nil
+        items.forEach { if on { chosen.insert($0.id) } else { chosen.remove($0.id) } }
+    }
+
+    func ask(_ items: [Item]) {
+        guard !items.isEmpty, !isBusy else { return }
+        asking = Asking(items: items, discard: items.contains(where: \.needsBackup))
+    }
+
+    /// Runs only from the button of the sheet that listed exactly these items.
+    func delete(_ asked: Asking) {
+        guard let plan, !isBusy else { return }
+        asking = nil
+        work = .cleaning("")
+        problem = nil
+        Task {
+            do {
+                let result = try await engine.clean(plan.id, asked.items.map(\.id), discard: asked.discard, host: host) { [weak self] name in
+                    Task { @MainActor in if self?.isCleaning == true { self?.work = .cleaning(name) } }
+                }
+                done = result
+                let gone = Set(result.outcomes.filter { $0.status == "deleted" }.map(\.id))
+                self.plan?.items.removeAll { gone.contains($0.id) }
+                chosen.subtract(gone)
+                if let detail, gone.contains(detail) { self.detail = nil }
+            } catch { problem = error.localizedDescription }
+            work = .none
+            scan()
+        }
+    }
+}
+
+/// The menu bar program inside this app.
+@MainActor
+enum Helper {
+    private static var service: SMAppService { .loginItem(identifier: Settings.menuID) }
+    static var atLogin: Bool {
+        get { service.status == .enabled }
+        set { try? newValue ? service.register() : service.unregister() }
+    }
+
+    static var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: Settings.menuID).isEmpty }
+
+    static func sync() { if !isRunning { start() } }
+
+    static func start() {
+        let app = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LoginItems/Disk Manager Menu.app")
+        guard FileManager.default.fileExists(atPath: app.path) else { return }
+        let how = NSWorkspace.OpenConfiguration()
+        how.activates = false
+        NSWorkspace.shared.openApplication(at: app, configuration: how)
+    }
+}

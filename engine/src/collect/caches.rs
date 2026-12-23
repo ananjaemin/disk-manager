@@ -1,7 +1,9 @@
 use super::{Context, Judge, item_id};
 use crate::facts;
 use crate::process::cmd;
+use crate::say;
 use crate::sizes::Need;
+use crate::text::Text;
 use crate::types::{Action, Activity, Item, Kind, Size};
 use crate::usage::references;
 use crate::util::{DAY, MIB, Result, base, children, exists, hash, home, idle_days, is_dir, iso, parent, real, tilde};
@@ -13,43 +15,38 @@ struct Source {
     /// Offer each child on its own instead of the whole folder.
     each: bool,
     kind: Kind,
-    what: &'static str,
-    recovery: &'static str,
+    group: &'static str,
+    what: Text,
+    recovery: Text,
 }
 
-const DOWNLOAD: &str = "Downloaded again when a tool needs it.";
-
 fn sources(user_temp: &str) -> Vec<Source> {
-    let one = |root: &str, what, recovery| Source { root: home(root), each: false, kind: Kind::Cache, what, recovery };
-    let each = |root: &str, what, recovery| Source { root: home(root), each: true, kind: Kind::Cache, what, recovery };
+    let one = |root: &str, group, what, recovery| Source { root: home(root), each: false, kind: Kind::Cache, group, what, recovery };
+    let each = |root: &str, group, what, recovery| Source { each: true, ..one(root, group, what, recovery) };
+    let get = |root: &str, what| one(root, "download", what, say!("Downloaded again when a tool needs it."));
     let mut all = vec![
-        one(".gradle/caches", "Gradle dependency and build cache", "Downloaded and rebuilt. The next Android build is slow once."),
-        each("Library/Developer/Xcode/DerivedData", "Xcode build output", "Rebuilt. The next Xcode build is slow once."),
-        each("Library/Developer/Xcode/iOS DeviceSupport", "Debug symbols from a connected iPhone", "Copied again when that iPhone is connected."),
-        one("Library/Caches/CocoaPods", "CocoaPods downloads", DOWNLOAD),
-        one("Library/Caches/org.swift.swiftpm", "Swift package downloads", DOWNLOAD),
-        one("Library/Caches/Homebrew", "Homebrew downloads", DOWNLOAD),
-        one(".npm/_cacache", "npm downloads", DOWNLOAD),
-        one("Library/pnpm/store", "pnpm package store", "Downloaded again. Installed projects keep working."),
-        one("Library/Caches/Yarn", "Yarn downloads", DOWNLOAD),
-        one(".bun/install/cache", "Bun downloads", DOWNLOAD),
-        one(".cache/uv", "uv package downloads", DOWNLOAD),
-        one("Library/Caches/pip", "pip downloads", DOWNLOAD),
-        one("Library/Caches/go-build", "Go build cache", "Rebuilt by the next Go build."),
-        one(".cargo/registry", "Cargo downloads", DOWNLOAD),
-        each("Library/Caches/ms-playwright", "Playwright browser", "Run `playwright install` again."),
-        one("Library/Caches/Cypress", "Cypress browsers", "Run `cypress install` again."),
+        one(".gradle/caches", "build", say!("Gradle dependency and build cache"), say!("Downloaded and rebuilt. The next Android build is slow once.")),
+        each("Library/Developer/Xcode/DerivedData", "build", say!("Xcode build output"), say!("Rebuilt. The next Xcode build is slow once.")),
+        each("Library/Developer/Xcode/iOS DeviceSupport", "download", say!("Debug symbols from a connected iPhone"), say!("Copied again when that iPhone is connected.")),
+        get("Library/Caches/CocoaPods", say!("CocoaPods downloads")),
+        get("Library/Caches/org.swift.swiftpm", say!("Swift package downloads")),
+        get("Library/Caches/Homebrew", say!("Homebrew downloads")),
+        get(".npm/_cacache", say!("npm downloads")),
+        one("Library/pnpm/store", "download", say!("pnpm package store"), say!("Downloaded again. Installed projects keep working.")),
+        get("Library/Caches/Yarn", say!("Yarn downloads")),
+        get(".bun/install/cache", say!("Bun downloads")),
+        get(".cache/uv", say!("uv package downloads")),
+        get("Library/Caches/pip", say!("pip downloads")),
+        one("Library/Caches/go-build", "build", say!("Go build cache"), say!("Rebuilt by the next Go build.")),
+        get(".cargo/registry", say!("Cargo downloads")),
+        each("Library/Caches/ms-playwright", "download", say!("Playwright browser"), say!("Run `playwright install` again.")),
+        one("Library/Caches/Cypress", "download", say!("Cypress browsers"), say!("Run `cypress install` again.")),
     ];
-    let models = each(".cache/huggingface/hub", "Hugging Face model or dataset", "Downloaded again, if it is still published and you have access.");
-    all.push(Source { kind: Kind::Model, ..models });
+    let again = say!("Downloaded again, if it is still published and you have access.");
+    all.push(Source { kind: Kind::Model, ..each(".cache/huggingface/hub", "model", say!("Hugging Face model or dataset"), again) });
     let clones = children(&format!("{}/X", parent(user_temp))).into_iter().filter(|f| f.ends_with(".code_sign_clone"));
-    all.extend(clones.map(|root| Source {
-        root,
-        each: true,
-        kind: Kind::Cache,
-        what: "Leftover copy of an app that updated itself",
-        recovery: "Not needed. The app makes a new one.",
-    }));
+    let what = say!("Leftover copy of an app that updated itself");
+    all.extend(clones.map(|root| Source { root, ..each("", "leftover", what.clone(), say!("Not needed. The app makes a new one.")) }));
     all
 }
 
@@ -64,17 +61,13 @@ fn workspace(folder: &str) -> Option<String> {
     cmd("/usr/bin/plutil", &["-extract", "WorkspacePath", "raw", &info]).must().ok()
 }
 
-fn describe(source: &Source, target: &str) -> String {
-    if !source.each {
-        return source.what.to_string();
+/// What it is, and the group it is decided with.
+fn describe(source: &Source, target: &str) -> (Text, &'static str) {
+    match workspace(target).filter(|_| source.root.ends_with("DerivedData")) {
+        Some(project) if exists(&project) => (say!("Xcode build output for {}", tilde(&project)), source.group),
+        Some(project) => (say!("Xcode build output for {} (that project is gone)", tilde(&project)), "orphan-build"),
+        None => (source.what.clone(), source.group),
     }
-    if source.root.ends_with("DerivedData")
-        && let Some(project) = workspace(target)
-    {
-        let gone = if exists(&project) { "" } else { " (that project is gone)" };
-        return format!("{} for {}{gone}", source.what, tilde(&project));
-    }
-    format!("{}: {}", source.what, base(target))
 }
 
 fn user_temp() -> Result<String> {
@@ -130,20 +123,22 @@ pub fn caches(ctx: &mut Context) -> Result<Vec<Item>> {
             let mut judge = Judge::default();
             judge.used(&using);
             judge.mounts(&target);
-            judge.doubt(newest.is_some() && ctx.now - used < DAY, || "used in the last 24 hours".into());
-            judge.doubt(newest.is_none(), || "could not tell when it was last used".into());
-            judge.doubt(model, || "large download that may be hard to get again".into());
-            judge.doubt(size.unreadable > 0, || format!("{} entries could not be read", size.unreadable));
+            judge.doubt(newest.is_some() && ctx.now - used < DAY, || say!("used in the last 24 hours"));
+            judge.doubt(newest.is_none(), || say!("could not tell when it was last used"));
+            judge.doubt(model, || say!("large download that may be hard to get again"));
+            judge.doubt(size.unreadable > 0, || say!("{} entries could not be read", size.unreadable));
             if let Some(found) = &named {
                 judge.references(found);
             }
             let (verdict, reasons) = judge.finish();
+            let (what, group) = describe(&source, &target);
             items.push(Item {
                 id,
                 kind: source.kind,
                 name: base(&target).to_string(),
                 size: Size { min: size.min, max: size.max },
-                what: describe(&source, &target),
+                what,
+                group: group.into(),
                 facts: facts! {
                     "idleDays": idle_days(newest.as_deref(), ctx.now),
                     "sizeAsOf": size.as_of.map(iso),
@@ -152,7 +147,7 @@ pub fn caches(ctx: &mut Context) -> Result<Vec<Item>> {
                 last_activity: newest.map(|at| Activity { at, source: "newest file".into() }),
                 verdict,
                 reasons,
-                recovery: source.recovery.to_string(),
+                recovery: source.recovery.clone(),
                 loses: vec![],
                 history: vec![],
                 // What is in a cache changes all the time and is not lost. It must only be the same folder.

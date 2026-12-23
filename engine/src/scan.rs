@@ -32,6 +32,14 @@ pub fn host() -> String {
     name.trim_end_matches(".local").to_string()
 }
 
+pub fn chip() -> String {
+    let mut name = [0u8; 128];
+    let mut size = name.len();
+    unsafe { libc::sysctlbyname(c"machdep.cpu.brand_string".as_ptr(), name.as_mut_ptr().cast(), &mut size, std::ptr::null_mut(), 0) };
+    let name = CStr::from_bytes_until_nul(&name).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    name.trim_start_matches("Apple ").to_string()
+}
+
 /// Processor seconds of this program and of the ones it ran, and its peak memory in bytes.
 fn spent() -> (f64, f64, i64) {
     let ask = |who| {
@@ -89,7 +97,7 @@ pub fn scan(config: &Config, kinds: &[Kind], sizes: Sizes, progress: &mut dyn Fn
     let (free, total) = disk_space()?;
     let work = Work { items: items.len(), reused, measured };
     let id = at[..19].replace(['-', ':'], "").replace('T', "-");
-    Ok((Plan { id, host: host(), machine: machine()?, created_at: at, free, total, items, warnings }, work))
+    Ok((Plan { id, host: host(), chip: chip(), machine: machine()?, created_at: at, free, total, items, warnings }, work))
 }
 
 /// Looks at one item again with fresh process and file information.

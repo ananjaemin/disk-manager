@@ -1,7 +1,8 @@
 use crate::config::Config;
-use crate::types::{Item, Plan};
+use crate::types::{Item, Plan, Verdict};
 use crate::util::{Result, base, children, read_json, write_private};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use serde_json::json;
 use std::io::{BufRead, Write};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 
@@ -41,6 +42,19 @@ pub fn save_plan(config: &Config, plan: &Plan) -> Result<()> {
         let _ = std::fs::remove_file(old);
     }
     Ok(())
+}
+
+/// The little that a menu bar needs, so it never has to read a whole plan.
+pub fn save_summary(config: &Config, plan: &Plan) -> Result<()> {
+    let of = |verdict: Verdict| {
+        let items = plan.items.iter().filter(|i| i.verdict == verdict);
+        json!({ "count": items.clone().count(), "bytes": items.map(|i| i.size.min.unwrap_or(0)).sum::<i64>() })
+    };
+    let data = json!({
+        "plan": plan.id, "host": plan.host, "chip": plan.chip, "at": plan.created_at, "free": plan.free, "total": plan.total,
+        "ready": of(Verdict::Ready), "check": of(Verdict::Check),
+    });
+    write_private(&format!("{}/summary.json", config.state), &pretty(&data)?)
 }
 
 fn plan_files(config: &Config) -> Vec<String> {

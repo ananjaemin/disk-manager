@@ -4,7 +4,9 @@ pub mod worktrees;
 
 use crate::config::Config;
 use crate::history::History;
+use crate::say;
 use crate::sizes::{Need, Sizes};
+use crate::text::Text;
 use crate::types::{Kind, Verdict};
 use crate::usage::{References, Usage, Use};
 use crate::util::{hash, mounted_inside, real, tilde};
@@ -37,44 +39,44 @@ pub fn item_id(kind: Kind, key: &str) -> String {
 /// Collects reasons and turns them into a verdict: one blocker is enough.
 #[derive(Default)]
 pub struct Judge {
-    blockers: Vec<String>,
-    doubts: Vec<String>,
+    blockers: Vec<Text>,
+    doubts: Vec<Text>,
 }
 
 impl Judge {
-    pub fn block(&mut self, when: bool, reason: impl FnOnce() -> String) {
+    pub fn block(&mut self, when: bool, reason: impl FnOnce() -> Text) {
         if when {
             self.blockers.push(reason());
         }
     }
 
-    pub fn doubt(&mut self, when: bool, reason: impl FnOnce() -> String) {
+    pub fn doubt(&mut self, when: bool, reason: impl FnOnce() -> Text) {
         if when {
             self.doubts.push(reason());
         }
     }
 
     pub fn used(&mut self, by: &Use) {
-        self.block(!by.active.is_empty(), || format!("in use by {}", first(&by.active, 3)));
+        self.block(!by.active.is_empty(), || say!("in use by {}", first(&by.active, 3)));
     }
 
     /// A delete would refuse this, so do not offer it.
     pub fn mounts(&mut self, folder: &str) {
         match real(folder).ok_or("it cannot be found".to_string()).and_then(|f| mounted_inside(&f)) {
             Ok(None) => {}
-            Ok(Some(at)) => self.blockers.push(format!("another disk is mounted inside it: {}", tilde(&at))),
-            Err(e) => self.blockers.push(e),
+            Ok(Some(at)) => self.blockers.push(say!("another disk is mounted inside it: {}", tilde(&at))),
+            Err(e) => self.blockers.push(e.into()),
         }
     }
 
     pub fn tests(&mut self, busy: &[String]) {
-        self.block(!busy.is_empty(), || format!("tests are running: {}", first(busy, 3)));
+        self.block(!busy.is_empty(), || say!("tests are running: {}", first(busy, 3)));
     }
 
     pub fn references(&mut self, found: &References) {
         let files: Vec<String> = found.files.iter().map(|f| tilde(f)).collect();
-        self.doubt(!files.is_empty(), || format!("named in {}", first(&files, 3)));
-        self.doubt(!found.complete, || "could not search every folder for scripts that use it".into());
+        self.doubt(!files.is_empty(), || say!("named in {}", first(&files, 3)));
+        self.doubt(!found.complete, || say!("could not search every folder for scripts that use it"));
     }
 
     /// How exact the size must be, given what is known so far.
@@ -90,7 +92,7 @@ impl Judge {
         !self.blockers.is_empty()
     }
 
-    pub fn finish(self) -> (Verdict, Vec<String>) {
+    pub fn finish(self) -> (Verdict, Vec<Text>) {
         let verdict = match (self.blockers.is_empty(), self.doubts.is_empty()) {
             (false, _) => Verdict::Blocked,
             (true, false) => Verdict::Check,

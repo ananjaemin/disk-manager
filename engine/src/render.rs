@@ -1,4 +1,5 @@
-use crate::clean::Cleaned;
+use crate::clean::{Cleaned, Refusal};
+use crate::text::join;
 use crate::types::{Item, Kind, Plan, Size, Verdict};
 use crate::util::{gib, idle_days, now, tilde};
 use std::fmt::Write;
@@ -55,7 +56,7 @@ pub fn plan(plan: &Plan) -> String {
                     let _ = writeln!(out, "        {}; {}", i.what, last_used(i));
                 }
                 if verdict != Verdict::Ready {
-                    let _ = writeln!(out, "        {}", i.reasons.join("; "));
+                    let _ = writeln!(out, "        {}", join(&i.reasons));
                 }
             }
         }
@@ -72,15 +73,15 @@ pub fn item(item: &Item) -> String {
     let mut row = |label: &str, value: &str| {
         let _ = write!(out, "\n{label:<14}{value}");
     };
-    row("What", &item.what);
+    row("What", &item.what.to_string());
     if let Some(path) = &item.path {
         row("Where", &tilde(path));
     }
     row("Frees", &size_text(item.size));
     row("Activity", &last_used(item));
     let once = |i: usize, label: &'static str| if i == 0 { label } else { "" };
-    item.reasons.iter().enumerate().for_each(|(i, r)| row(once(i, "Look at"), r));
-    row("To restore", &item.recovery);
+    item.reasons.iter().enumerate().for_each(|(i, r)| row(once(i, "Look at"), &r.to_string()));
+    row("To restore", &item.recovery.to_string());
     item.loses.iter().take(12).enumerate().for_each(|(i, l)| row(once(i, "Lost for good"), l));
     if item.loses.len() > 12 {
         row("", &format!("and {} more", item.loses.len() - 12));
@@ -96,7 +97,7 @@ pub fn item(item: &Item) -> String {
 pub fn cleaned(result: &Cleaned) -> String {
     let mut out = String::new();
     for o in &result.outcomes {
-        let _ = writeln!(out, "{:<8} {}  {}\n         {}", o.status, o.id, o.name, o.detail);
+        let _ = writeln!(out, "{:<8} {}  {}\n         {}", o.status, o.id, o.name, Refusal { why: o.detail.clone(), reasons: o.reasons.clone() });
         if let Some(backup) = &o.backup {
             let _ = writeln!(out, "         backup: {}", tilde(backup));
         }

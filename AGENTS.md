@@ -3,7 +3,7 @@
 macOS only. `engine/` is a Rust program that runs on demand and exits. Low memory and processor use come
 first, right after safety.
 
-- Run `cargo test` and `cargo clippy --all-targets` in `engine/` before you finish. Tests use real git worktrees and processes in a temp folder.
+- Run `cargo test` and `cargo clippy --all-targets` in `engine/`, and `swift test` in `app/`, before you finish. Tests use real git worktrees and processes in a temp folder.
 - A check that cannot run must never look like a check that passed. Use `must` for commands whose
   answer decides a delete, and `output` only when failure adds a doubt.
 - Every delete goes through `clean` in `engine/src/clean.rs`, which looks at the item again first. That
@@ -12,6 +12,12 @@ first, right after safety.
   a commit found in the main branch, which is believed for a week.
 - Before adding a program to run or a folder to read, measure it. Reading files is the main cost, so
   read less instead of faster. `scan` prints what each step cost.
+- `app/` holds two programs. `Sources/Menu` runs all day: AppKit only, no SwiftUI, no plan in memory.
+  Measure it with `footprint` after a change; it must stay under 30 MB. `Sources/Window` ends when closed.
+- The app never decides what may be deleted and never deletes: it runs the engine, and passes `--confirmed`
+  only from the button of the sheet that listed those items.
+- Sentences are their own keys: `say!("…")` in the engine, `t("…")` in the app. Add the Korean to
+  `app/Resources/ko.json`; `swift test` finds what is missing.
 - Blockers stop a delete. Doubts are shown to a person. Add a new rule to a collector as one of them.
 - This repository is meant to be public. Keep names of people, companies, hosts and private projects
   out of code, tests and docs. They belong in the user's config.

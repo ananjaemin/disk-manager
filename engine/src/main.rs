@@ -4,7 +4,7 @@ use disk_manager::process::{be_polite, stop_together};
 use disk_manager::render::{self, size_text, total};
 use disk_manager::scan::scan;
 use disk_manager::sizes::Sizes;
-use disk_manager::store::{LogEntry, Sample, each_log, each_sample, load_plan, pretty, save_plan, save_sample};
+use disk_manager::store::{LogEntry, Sample, each_log, each_sample, load_plan, pretty, save_plan, save_sample, save_summary};
 use disk_manager::types::{Item, Kind};
 use disk_manager::util::{DAY, Result, disk_space, gib, iso, now, parse_iso, tilde};
 use disk_manager::timer;
@@ -20,6 +20,7 @@ const HELP: &str = "disk-manager: find what fills a developer Mac and delete it 
                           measure and explain; deletes nothing
       --fresh             read every folder again instead of only those that changed
       --background        slower, on the efficiency cores: for scans nobody waits for
+      --quiet             only save the plan and its summary
   show <id>               everything known about one item of the latest scan
   clean <plan> <id>...    check the items again, then delete them
       --confirmed         a person has approved exactly these items (needed without a terminal)
@@ -45,6 +46,7 @@ struct Args {
     discard: bool,
     fresh: bool,
     background: bool,
+    quiet: bool,
     help: bool,
 }
 
@@ -79,6 +81,7 @@ fn parse(given: impl Iterator<Item = String>) -> Result<Args> {
             "--discard" => &mut args.discard,
             "--fresh" => &mut args.fresh,
             "--background" => &mut args.background,
+            "--quiet" => &mut args.quiet,
             "--help" | "-h" => &mut args.help,
             "--" => &mut only_words,
             _ => return Err(format!("unknown option {arg}")),
@@ -138,8 +141,13 @@ fn run() -> Result<i32> {
             }
             let (plan, work) = scan(&config, &kinds, Sizes::remembered(file, threads), &mut progress)?;
             save_plan(&config, &plan)?;
+            if args.kind.is_none() {
+                save_summary(&config, &plan)?;
+            }
             progress(&format!("{} items; read {} folders, {} unchanged", work.items, work.measured, work.reused));
-            print(args.json, &plan, || render::plan(&plan))?;
+            if !args.quiet {
+                print(args.json, &plan, || render::plan(&plan))?;
+            }
             Ok(0)
         }
         "show" => {
