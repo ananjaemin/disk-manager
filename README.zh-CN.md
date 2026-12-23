@@ -15,7 +15,7 @@
 
 </div>
 
-https://github.com/user-attachments/assets/1271d2a7-c75f-4c4c-9d78-4d0aa1d37a29
+https://github.com/user-attachments/assets/ee785fc4-6687-4b1f-a9b2-e8a96e280259
 
 清理工具知道哪些文件夹是缓存，却不知道某个 worktree 里还有未推送的提交，不知道某个脚本依赖着旧的模拟器，也不知道删除一个13 GB 的文件夹其实只能腾出 3 GB，因为其余部分是与别处共享的。
 

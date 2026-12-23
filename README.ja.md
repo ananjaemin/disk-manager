@@ -15,7 +15,7 @@
 
 </div>
 
-https://github.com/user-attachments/assets/1271d2a7-c75f-4c4c-9d78-4d0aa1d37a29
+https://github.com/user-attachments/assets/ee785fc4-6687-4b1f-a9b2-e8a96e280259
 
 クリーナーは、どのフォルダがキャッシュかを知っています。しかし、worktree に未 push のコミットが残っていること、スクリプトが古いエミュレータに依存していること、13 GB のフォルダを削除しても残りは共有されていて 3 GB しか空かないことは知りません。
 
