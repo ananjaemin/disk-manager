@@ -15,7 +15,7 @@
 
 </div>
 
-https://github.com/user-attachments/assets/1271d2a7-c75f-4c4c-9d78-4d0aa1d37a29
+https://github.com/user-attachments/assets/ee785fc4-6687-4b1f-a9b2-e8a96e280259
 
 Cleaning tools know which folders are caches. They do not know that a worktree still holds an unpushed commit, that a
 script depends on an old emulator, or that deleting a 13 GB folder would free only 3 GB because the rest is shared.
