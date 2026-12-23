@@ -33,6 +33,10 @@ for program in Contents/MacOS/DiskManager Contents/Helpers/disk-manager "Content
   lipo "$app/$program" -verify_arch arm64 x86_64
 done
 [ "$(readlink "$work/mounted/Applications")" = /Applications ]
+if grep -rqaF "$HOME" "$app"; then
+  echo "The app names this Mac's home folder: $(grep -rlaF "$HOME" "$app")" >&2
+  exit 1
+fi
 hdiutil detach -quiet "$work/mounted"
 
 (cd build && shasum -a 256 "Disk-Manager-$version.dmg" | tee "Disk-Manager-$version.dmg.sha256")
