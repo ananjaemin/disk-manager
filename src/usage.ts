@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Config } from './config.ts'
-import { children, HOME, isInside, run, same } from './util.ts'
+import { children, exists, HOME, isInside, run, same } from './util.ts'
 
 /** Programs that keep folders open just to watch or index them. */
 const PASSIVE = /^(watchman|fseventsd|mds|mds_stores|mdworker|mdworker_shared|Finder|QuickLookUIService)$/
@@ -114,9 +114,9 @@ export async function readUsage(config: Config): Promise<Usage> {
       if (config.referenceRoots.length) {
         const types = ['json', 'yml', 'yaml', 'toml', 'plist', 'sh', 'py', 'js', 'mjs', 'ts'].map((ext) => `--include=*.${ext}`)
         const skip = ['node_modules', 'site-packages', '.venv', '.git', 'runs', 'sessions'].map((dir) => `--exclude-dir=${dir}`)
-        const grep = await run('grep', ['-rIlF', ...types, ...skip, ...tokens.flatMap((t) => ['-e', t]), ...config.referenceRoots], { timeout: 120_000 })
-        // macOS grep can exit 1, its code for "no match", when it could not read a folder.
-        if ((grep.code !== 0 && grep.code !== 1) || grep.stderr) complete = false
+        const grep = await run('/usr/bin/grep', ['-rIlF', ...types, ...skip, ...tokens.flatMap((t) => ['-e', t]), ...config.referenceRoots], { timeout: 120_000 })
+        // 0 is a match and 1 is none. With --include, macOS grep also says 1 for a folder that is missing.
+        if ((grep.code !== 0 && grep.code !== 1) || !config.referenceRoots.every(exists)) complete = false
         files.push(...grep.stdout.split('\n').filter(Boolean))
       }
       return { files, complete }
