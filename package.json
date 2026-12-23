@@ -1,0 +1,21 @@
+{
+  "name": "disk-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Find what fills a developer Mac, explain it, and delete it only after you confirm.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "disk-manager": "src/cli.ts" },
+  "engines": { "node": ">=22.18" },
+  "os": ["darwin"],
+  "packageManager": "pnpm@10.28.2",
+  "scripts": {
+    "check": "tsc && node --test 'test/*.test.ts'",
+    "test": "node --test 'test/*.test.ts'",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

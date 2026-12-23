@@ -1,0 +1,76 @@
+# disk-manager
+
+Finds what fills a developer Mac, explains each item, and deletes only what you confirm.
+
+Cleaning tools know which folders are caches. They do not know that a worktree still has an
+unpushed commit, that a bot depends on an old emulator, or that a 13 GB folder would free only
+3 GB because the rest is shared. disk-manager checks those things before it offers anything.
+
+It is built to be driven by a coding agent: the code measures, checks and deletes, and the agent
+explains and asks. It also works by hand in a terminal.
+
+## What it looks at
+
+| Kind | Marked ready when |
+|---|---|
+| Caches (Gradle, Xcode, npm, pnpm, Bun, uv, CocoaPods and more) | nothing has it open and it was not used today |
+| Git worktrees | clean, merged, idle, and not open in any program or agent |
+| iOS simulators and Android emulators | unused for 30 days and not named in your scripts |
+| Simulator runtimes | nothing runs or uses them |
+| Hugging Face models | never: always asks |
+
+Main checkouts, Docker data and personal folders are never offered.
+
+## Use
+
+Needs macOS and Node.js 22.18 or newer. The Xcode command line tools make sizes exact.
+
+    node src/cli.ts scan                    # measure and explain; deletes nothing
+    node src/cli.ts show worktree-1a2b3c    # everything known about one item
+    node src/cli.ts clean <plan> <id>...    # check again, ask, delete
+    node src/cli.ts log <text>              # what was deleted and how to get it back
+
+To let an agent run it, point the agent at `skills/disk-manager/SKILL.md`.
+
+## Sizes
+
+macOS files can share disk blocks, so a folder's size is not what deleting it frees. A range such as
+`2.8G to 13G` means at least 2.8 GB is freed, and up to 13 GB if everything sharing it goes too.
+
+## Safety
+
+- `scan` never deletes. `clean` takes a plan less than a day old and the exact items in it.
+- Right before each delete the item is checked again. If it is in use or changed, it is skipped.
+- If a check that protects your work cannot run, the item is not deleted.
+- Unsaved work needs `--discard`, one item at a time, and is backed up first to
+  `~/.local/state/disk-manager/backups`.
+- Worktrees are removed through git, so branches stay. Commits on no branch, such as amended ones,
+  are kept under `refs/disk-manager/`.
+- Every delete is logged with what the item was and how to restore it.
+
+macOS shows open files only for your own user. A program running as root is noticed only when the
+folder is in its command line.
+
+Nothing leaves your Mac except pull request lookups through your own `gh`.
+
+## Settings
+
+`~/.config/disk-manager/config.json`, all optional:
+
+```json
+{
+  "repoRoots": ["~/Developer"],
+  "referenceRoots": ["~/scripts"],
+  "protect": ["~/Developer/keep-this"],
+  "idleDays": { "worktree": 3, "device": 30, "runtime": 60 },
+  "hosts": { "mini": { "ssh": "mini.local", "command": "node ~/disk-manager/src/cli.ts" } }
+}
+```
+
+`referenceRoots` are searched for the names of simulators, emulators and models, so something a
+script still uses is not offered as unused. With `hosts`, add `--host mini` to run on that Mac.
+
+## Develop
+
+    pnpm install
+    pnpm check
