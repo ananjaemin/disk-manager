@@ -300,7 +300,7 @@ struct AdviceTag: View {
         let color = opinion.advice == .delete ? p.accent.ui : opinion.advice == .keep ? p.warn.ui : p.ink2.ui
         Text("AI · " + opinion.title).font(.system(size: 11, weight: .medium)).foregroundStyle(color).lineLimit(1).fixedSize()
             .padding(.horizontal, 7).padding(.vertical, 2)
-            .overlay(Capsule().strokeBorder(color.opacity(0.35)))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(color.opacity(0.35)))
     }
 }
 

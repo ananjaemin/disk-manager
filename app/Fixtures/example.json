@@ -17,11 +17,11 @@
     "max": 8300000000
    },
    "what": {
-    "text": "Git worktree of shop: Korean labels for test scenarios",
+    "text": "Git worktree of shop: Clear labels for test scenarios",
     "key": "Git worktree of {}: {}",
     "args": [
      "shop",
-     "Korean labels for test scenarios"
+     "Clear labels for test scenarios"
     ]
    },
    "lastActivity": {
@@ -39,7 +39,7 @@
    "history": [
     {
      "source": "GitHub",
-     "title": "#412 MERGED: Korean labels for test scenarios",
+     "title": "#412 MERGED: Clear labels for test scenarios",
      "at": "2026-12-14T10:00:00.000Z",
      "ref": ""
     },
@@ -280,8 +280,8 @@
    "id": "cache-000006",
    "kind": "cache",
    "group": "orphan-build",
-   "name": "ColorGame-abcdef",
-   "path": "/Users/me/Library/Developer/Xcode/DerivedData/ColorGame-abcdef",
+   "name": "ColorGame-cvkwpmbqzhtxrjdnslyafegoucia",
+   "path": "/Users/me/Library/Developer/Xcode/DerivedData/ColorGame-cvkwpmbqzhtxrjdnslyafegoucia",
    "size": {
     "min": 3000000000,
     "max": 3000000000
@@ -312,7 +312,7 @@
    "fingerprint": "x",
    "action": {
     "type": "remove-path",
-    "path": "/Users/me/Library/Developer/Xcode/DerivedData/ColorGame-abcdef",
+    "path": "/Users/me/Library/Developer/Xcode/DerivedData/ColorGame-cvkwpmbqzhtxrjdnslyafegoucia",
     "root": "/"
    }
   },
@@ -320,8 +320,8 @@
    "id": "cache-000007",
    "kind": "cache",
    "group": "build",
-   "name": "Shop-hgfedc",
-   "path": "/Users/me/Library/Developer/Xcode/DerivedData/Shop-hgfedc",
+   "name": "Shop-hgfedcbazqwxrtyplmnvkjsuioab",
+   "path": "/Users/me/Library/Developer/Xcode/DerivedData/Shop-hgfedcbazqwxrtyplmnvkjsuioab",
    "size": {
     "min": 7500000000,
     "max": 7500000000
@@ -352,7 +352,7 @@
    "fingerprint": "x",
    "action": {
     "type": "remove-path",
-    "path": "/Users/me/Library/Developer/Xcode/DerivedData/Shop-hgfedc",
+    "path": "/Users/me/Library/Developer/Xcode/DerivedData/Shop-hgfedcbazqwxrtyplmnvkjsuioab",
     "root": "/"
    }
   },
@@ -966,5 +966,6 @@
    }
   }
  ],
- "warnings": []
+ "warnings": [],
+ "chip": "M4 Max"
 }

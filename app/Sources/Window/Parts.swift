@@ -71,8 +71,8 @@ struct Pill: ButtonStyle {
             .foregroundStyle(role == .plain ? p.ink.ui : role == .main ? p.onAccent.ui : .white)
             .padding(.horizontal, big ? 22 : 15)
             .frame(minHeight: big ? 38 : 30)
-            .background(fill, in: .capsule)
-            .overlay(Capsule().inset(by: 0.5).stroke(role == .plain ? p.line2.ui : .white.opacity(role == .main ? 0.12 : 0), lineWidth: 1))
+            // An edge drawn as a larger shape behind: a stroked capsule gets stray lines at its ends.
+            .background { Capsule().fill(fill).padding(role == .plain ? 1 : 0).background(role == .plain ? AnyShapeStyle(p.card.mix(p.ink, 0.22).ui) : fill, in: .capsule) }
             .brightness(c.isPressed ? -0.05 : 0)
             .opacity(enabled ? 1 : 0.4)
             .contentShape(.capsule)

@@ -9,10 +9,11 @@ final class Model {
 
     var devices: [Device]
     var page: Page
-    var theme = Settings.theme { didSet { Settings.theme = theme } }
+    var theme: String { didSet { Settings.theme = theme } }
     var look = Settings.look { didSet { Settings.look = look } }
 
-    init(devices: [Device]? = nil) {
+    init(devices: [Device]? = nil, theme: String = Settings.theme) {
+        self.theme = theme
         let all = devices ?? ([Device(host: nil)] + Files.hosts().map { Device(host: $0) })
         self.devices = all
         page = .device(all[0].id)
@@ -49,7 +50,7 @@ final class Device: Identifiable {
     let engine = Engine()
     nonisolated var id: String { host ?? "" }
     /// Before the Mac has said what it is.
-    var name: String { host == nil ? Machine.name : plan?.chip.flatMap { $0.isEmpty ? nil : $0 } ?? host! }
+    var name: String { plan?.chip.flatMap { $0.isEmpty ? nil : $0 } ?? host ?? Machine.name }
 
     private(set) var plan: Plan?
     private(set) var work = Work.none
@@ -83,8 +84,10 @@ final class Device: Identifiable {
 
     var isBusy: Bool { work != .none }
     var isCleaning: Bool { if case .cleaning = work { true } else { false } }
-    var free: Int64? { host == nil ? Machine.space().free : plan?.free }
-    var total: Int64? { host == nil ? Machine.space().total : plan?.total }
+    /// For pictures: everything comes from the plan, nothing from this Mac.
+    var isExample = false
+    var free: Int64? { host == nil && !isExample ? Machine.space().free : plan?.free }
+    var total: Int64? { host == nil && !isExample ? Machine.space().total : plan?.total }
 
     func items(_ verdict: Verdict) -> [Item] { plan?.items.filter { $0.verdict == verdict } ?? [] }
     var ready: [ItemGroup] { ItemGroup.of(items(.ready).filter { $0.size.max >= 1_000_000 }) }

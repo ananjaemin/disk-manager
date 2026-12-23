@@ -1,121 +1,154 @@
-# disk-manager
+<div align="center">
 
-Finds what fills a developer Mac, explains each item, and deletes only what you confirm.
+<img src="docs/images/icon.png" width="128" height="128" alt="">
 
-Cleaning tools know which folders are caches. They do not know that a worktree still has an
-unpushed commit, that a bot depends on an old emulator, or that a 13 GB folder would free only
-3 GB because the rest is shared. disk-manager checks those things before it offers anything.
+# Disk Manager
 
-There are three ways to use it: a Mac app with a menu bar item, a coding agent, or a terminal. All of
-them run the same engine, so the same checks stand before every delete.
+**Find what fills your developer Mac, see why it is there, and delete it only after you say so.**
+
+<b>English</b> · <a href="README.ko.md">한국어</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a>
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-0b63ce?style=flat-square)](LICENSE)
+![macOS 14+](https://img.shields.io/badge/macOS-14%2B-0a7890?style=flat-square&logo=apple&logoColor=white)
+![Rust](https://img.shields.io/badge/engine-Rust-5a54d0?style=flat-square&logo=rust&logoColor=white)
+![Swift](https://img.shields.io/badge/app-Swift-b45c06?style=flat-square&logo=swift&logoColor=white)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.en.webp">
+  <img src="docs/images/hero-light.en.webp" alt="The Disk Manager window and its menu bar panel" width="1000">
+</picture>
+
+</div>
+
+Cleaning tools know which folders are caches. They do not know that a worktree still holds an unpushed commit, that a
+script depends on an old emulator, or that deleting a 13 GB folder would free only 3 GB because the rest is shared.
+
+Disk Manager checks those things **before** it offers anything.
+
+## Highlights
+
+- **Made for developers.** Git worktrees, Xcode and Gradle builds, simulators, emulators, package caches and AI models.
+- **Explains each item.** What it is, who uses it, when it was last touched, what a delete takes, and how to get it back.
+- **Careful.** Looks again right before every delete, backs up unsaved work, and keeps a log.
+- **Honest sizes.** Counts only what a delete surely frees, not blocks shared with other folders.
+- **Light.** The menu bar item uses about 15 MB and no measurable processor time while idle.
+- **All your Macs.** Sees and cleans the others over SSH. No account, no server.
+- **Optional AI opinions.** One sentence about what an item was for. It never decides.
+
+## Install
+
+You need macOS 14 or newer, [Xcode](https://developer.apple.com/xcode/) and [Rust](https://rustup.rs). There is no
+ready-made download yet, so the script builds the app on your Mac.
+
+```sh
+git clone https://github.com/ananjaemin/disk-manager.git
+cd disk-manager
+app/install.sh
+```
+
+This puts Disk Manager in `/Applications` and starts its menu bar item at login. Use `--no-login` to leave that out. Run
+it again to update.
+
+> [!IMPORTANT]
+> When you first open the app, and again after an update, macOS asks whether it may read folders such as Documents. Answer
+> right away: until you do, other programs can be kept waiting for those folders.
+
+The first check reads every folder and takes several minutes. Later ones take seconds.
 
 ## What it looks at
 
-| Kind | Marked ready when |
+| | Marked “safe to delete” when |
 |---|---|
-| Caches (Gradle, Xcode, npm, pnpm, Bun, uv, CocoaPods and more) | nothing has it open and it was not used today |
-| Git worktrees | clean, merged, idle, and not open in any program or agent |
-| iOS simulators and Android emulators | unused for 30 days and not named in your scripts |
-| Simulator runtimes | nothing runs or uses them |
-| Hugging Face models | never: always asks |
+| **Git worktrees** | clean, merged, idle, and not open in any program or coding agent |
+| **Caches and builds**: Xcode, Gradle, npm, pnpm, Yarn, Bun, uv, pip, Go, Cargo, CocoaPods, SwiftPM, Homebrew, Playwright, Cypress | nothing has it open and it was not used in the last day |
+| **iOS simulators, Android emulators** | unused for 30 days and not named in your scripts |
+| **Simulator runtimes** | nothing runs or uses them |
+| **Hugging Face models** | never: always asks |
 
-Main checkouts, Docker data and personal folders are never offered.
+Everything else needs a look, with the reasons, or is in use and left alone. Main checkouts, Docker data and personal
+folders are never offered.
 
-## Use
+## Nothing goes without your yes
 
-Needs macOS, and Rust to build it. The result is one file of about 1 MB.
+<table>
+<tr>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/confirm-discard-dark.en.webp"><img src="docs/images/confirm-discard-light.en.webp" alt="The question before a delete, listing unsaved files" width="380"></picture></td>
+<td width="50%" align="center" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/opinion-dark.en.webp"><img src="docs/images/opinion-light.en.webp" alt="The details of one item with an AI opinion" width="380"></picture></td>
+</tr>
+<tr>
+<td valign="top"><b>One last question</b><br>It lists exactly what goes and what it costs you. Unsaved work is backed up first.</td>
+<td valign="top"><b>Facts first, opinion apart</b><br>Checked facts decide. What an AI thinks is marked as an opinion and changes nothing.</td>
+</tr>
+</table>
 
-    cargo build --release --manifest-path engine/Cargo.toml
-    cp engine/target/release/disk-manager ~/.local/bin/
+- Every item is checked again right before it is deleted. If it is in use or has changed, it is left alone.
+- If a check that protects your work cannot run, the item is not deleted.
+- Unsaved files are backed up to `~/.local/state/disk-manager/backups`, and the backup is tested, before a worktree goes.
+- Branches stay. Commits that are on no branch are kept under `refs/disk-manager/`.
+- Signing keys and git checkouts hidden in build folders are found and shown.
+- Worktrees with submodules, with another worktree inside, or with a mounted disk inside are never deleted.
+- The log says what was deleted, when, and how to get it back.
 
-    disk-manager scan                    # measure and explain; deletes nothing
-    disk-manager show worktree-1a2b3c    # everything known about one item
-    disk-manager clean <plan> <id>...    # check again, ask, delete
-    disk-manager log <text>              # what was deleted and how to get it back
+Deleted items do not go to the Trash. macOS shows open files only of your own user, so a program that runs as root is
+noticed only when the folder is in its command line.
 
-To let an agent run it, point the agent at `skills/disk-manager/SKILL.md`.
+## Light on your Mac
 
-## Sizes
+Measured on an M1 Max with 63 items in 71 folders:
 
-macOS files can share disk blocks, so a folder's size is not what deleting it frees. A range such as
-`2.8G to 13G` means at least 2.8 GB is freed, and up to 13 GB if everything sharing it goes too.
+| | Time | Processor time | Memory |
+|---|---|---|---|
+| A usual check | about 4 s | 2 to 3 s | 10 MB |
+| Menu bar item, idle | – | under 0.01 s per minute | 14 MB |
+| Window, while open | – | 0.01 s per minute | about 45 MB |
 
-## The Mac app
+The engine runs when asked and exits. It asks macOS what changed and reads only that. Closing the window gives its memory
+back. Asking GitHub about a pull request starts `gh`, which briefly needs about 60 MB of its own.
 
-    app/install.sh            # builds it, puts it in /Applications, starts the menu bar item at login
-    app/install.sh --no-login # the same without the login part
+## Your other Macs
 
-Needs macOS 14 and Xcode to build. The app is signed for your own Mac only. When you first open it, macOS
-asks whether it may read folders such as Documents, and asks again after an update. Answer right away: other
-programs can be kept waiting for those folders until you do.
+Copy the engine to the other Mac once, and again after an update:
 
-- The window shows what can go, true to size. Closing it ends it, which gives its memory (about 45 MB)
-  back.
-- The menu bar item shows the free space. It is a separate program without SwiftUI: about 15 MB, and
-  no measurable processor time while idle.
-- Other Macs from `hosts` in the settings below appear in the sidebar, reached over SSH with your own keys.
-  Copy the engine there once, and again after an update:
-  `scp engine/target/release/disk-manager mini.local:.local/bin/`
-- Six themes, light and dark, in English and Korean.
+```sh
+scp engine/target/release/disk-manager mini.local:.local/bin/
+```
 
-Sizes in the app count gigabytes like System Settings does (1000³ bytes). The command line uses 1024³.
+Then add it under `hosts` in the [settings](#settings). It appears in the sidebar and in the menu bar. Everything goes
+through your own SSH keys, and each Mac checks its own items before a delete.
 
 ## AI opinions
 
-An AI can say in a sentence what an item was for and whether it can probably go. Its answer is marked as an
-opinion. It changes no verdict, ticks nothing and deletes nothing. It is off until you name one in the settings:
+Off until you name an AI under `ai` in the [settings](#settings). Any address that ends in `/chat/completions` (OpenAI's
+format) or `/messages` (Anthropic's) works, also one on your own Mac such as Ollama. `keyFile` holds only the key and can be
+left out.
 
-```json
-"ai": { "url": "https://api.example.com/v1/chat/completions", "model": "some-model", "keyFile": "~/.config/disk-manager/ai-key" }
+- **Sent:** names, paths, titles of commits, pull requests and agent sessions, names of unsaved files, and the reasons for
+  the verdict. **Never** what is in a file.
+- An opinion changes no verdict, ticks nothing and deletes nothing.
+- Answers are remembered for two weeks, so only new or changed items are asked about.
+
+Apart from this and pull request lookups through your own `gh`, nothing leaves your Mac.
+
+## Terminal and coding agents
+
+The app and the command line use the same engine. After building it, copy it to a folder in your `PATH`:
+
+```sh
+cp engine/target/release/disk-manager ~/.local/bin/
+
+disk-manager scan                    # look and explain; deletes nothing
+disk-manager show worktree-1a2b3c    # everything known about one item
+disk-manager clean <plan> <id>...    # check again, ask, delete
+disk-manager log <text>              # what was deleted and how to get it back
 ```
 
-Any address that ends in `/chat/completions` (OpenAI's format) or `/messages` (Anthropic's) works, also one on this
-Mac such as Ollama. `keyFile` holds only the key and can be left out.
-
-- **Sent:** names, paths, titles of commits, pull requests and agent sessions, names of unsaved files, and the
-  reasons for the verdict. What is in a file is never sent.
-- Answers are remembered for two weeks. Only items that are new or changed are asked about again.
-- In the terminal: `disk-manager advise --language Korean`.
-
-## What it costs
-
-The engine runs when asked and exits, so nothing stays in memory. On a Mac with 63 items in 71 folders
-a scan reads everything once. After that, macOS tells it what changed: a scan with little new takes
-about 4 seconds, 2 to 3 seconds of processor time and 10 MB of memory. Asking GitHub about a pull request
-starts `gh`, which briefly needs about 60 MB of its own.
-
-- Only folders that changed are read again. One that is in use, or was used today, keeps the size from
-  its last look, because it is not offered anyway. `sizeAsOf` says when that was.
-- `--background` uses the efficiency cores and gives way to all other work.
-- `--fresh` forgets what is remembered.
-
-The second look before a delete never uses remembered answers.
-
-## Safety
-
-- `scan` never deletes. `clean` takes a plan less than a day old and the exact items in it.
-- Right before each delete the item is checked again. If it is in use or changed, it is skipped.
-- If a check that protects your work cannot run, the item is not deleted.
-- Unsaved work needs `--discard`, one item at a time, and is backed up first to
-  `~/.local/state/disk-manager/backups`.
-- Worktrees are removed through git, so branches stay. Commits on no branch, such as amended ones,
-  are kept under `refs/disk-manager/`.
-- A worktree whose submodules were ever fetched, or hold files, is never deleted: their work may exist
-  nowhere else.
-- Build folders count as rebuildable, but signing keys and git checkouts inside them are found, shown and
-  backed up. A folder with another disk mounted in it is never deleted.
-- Stopping the program stops the delete. On another Mac (`--host`) a delete that has begun may go on.
-- Every delete is logged with what the item was and how to restore it.
-
-macOS shows open files only for your own user. A program running as root is noticed only when the
-folder is in its command line.
-
-Nothing leaves your Mac except pull request lookups through your own `gh`, and what an AI is told if you
-set one up.
+Add `--json` for programs and `--host mini` for another Mac. To let a coding agent do the explaining, point it at
+[`skills/disk-manager/SKILL.md`](skills/disk-manager/SKILL.md). Sizes here count 1024³ bytes; the app counts 1000³ like
+System Settings.
 
 ## Settings
 
-`~/.config/disk-manager/config.json`, all optional:
+`~/.config/disk-manager/config.json`. Everything is optional:
 
 ```json
 {
@@ -123,22 +156,44 @@ set one up.
   "referenceRoots": ["~/scripts"],
   "protect": ["~/Developer/keep-this"],
   "idleDays": { "worktree": 3, "device": 30, "runtime": 60 },
-  "hosts": { "mini": { "ssh": "mini.local", "command": "~/.local/bin/disk-manager" } }
+  "hosts": { "mini": { "ssh": "mini.local", "command": "~/.local/bin/disk-manager" } },
+  "ai": {
+    "url": "https://api.example.com/v1/chat/completions",
+    "model": "some-model",
+    "keyFile": "~/.config/disk-manager/ai-key"
+  }
 }
 ```
 
-`referenceRoots` are searched for the names of simulators, emulators and models, so something a
-script still uses is not offered as unused. With `hosts`, add `--host mini` to run on that Mac.
+| | |
+|---|---|
+| `repoRoots` | folders to search for git repositories |
+| `referenceRoots` | folders with scripts. A simulator, emulator or model that is named there is not offered as unused |
+| `protect` | never offered, nor anything inside |
+| `idleDays` | how long something must be unused |
+
+## Themes
+
+Six of them, each light and dark. The app speaks English and Korean.
+
+<img src="docs/images/themes.webp" alt="The six themes: Sky, Sea, Lilac, Dusk, Citrus, Graphite" width="1000">
+
+## Uninstall
+
+Turn off “Open at login” in the app's settings, quit the menu bar item, and move the app to the Trash. Settings are in
+`~/.config/disk-manager`, the log and backups in `~/.local/state/disk-manager`.
 
 ## Develop
 
-    cd engine
-    cargo test
-    cargo clippy --all-targets
-    cargo run --release --example costs    # what each part of a scan costs on this Mac
+```sh
+cd engine && cargo test && cargo clippy --all-targets
+cd app && swift test        # needs the engine built with --release
+app/pictures.sh             # draws the pictures on this page
+```
 
-    cd app
-    swift test                             # needs the engine built with --release
-    "build/Disk Manager.app/Contents/MacOS/DiskManager" --snapshot <folder>    # draws every page
+`engine/` is the Rust program that looks, checks and deletes. `app/` holds the window (SwiftUI) and the menu bar item
+(AppKit). [`AGENTS.md`](AGENTS.md) has the rules that keep deletes safe. Bug reports and pull requests are welcome.
 
-For `--snapshot`, set `DISK_MANAGER_REPO` to this folder. `design/themes.json` holds the colors.
+## License
+
+[MIT](LICENSE)

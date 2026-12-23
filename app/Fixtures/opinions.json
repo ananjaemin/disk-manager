@@ -1,57 +1,116 @@
 {
- "worktree-000001": {
-  "what": "테스트 시나리오 한국어 라벨",
-  "advice": "delete",
-  "why": "PR #412가 병합됐고 잃는 파일이 없습니다."
+ "en": {
+  "worktree-000001": {
+   "what": "Clear labels for the test scenarios",
+   "advice": "delete",
+   "why": "Pull request #412 is merged and no files are lost."
+  },
+  "worktree-000002": {
+   "what": "Keeps old ids in the product catalog",
+   "advice": "delete",
+   "why": "Pull request #413 is merged and no files are lost."
+  },
+  "worktree-000003": {
+   "what": "Adds the survey definitions",
+   "advice": "delete",
+   "why": "Pull request #414 is merged and no files are lost."
+  },
+  "worktree-000004": {
+   "what": "A page with score details",
+   "advice": "delete",
+   "why": "Pull request #415 is merged and no files are lost."
+  },
+  "worktree-000005": {
+   "what": "Updates the build tools",
+   "advice": "delete",
+   "why": "Pull request #416 is merged and no files are lost."
+  },
+  "cache-000007": {
+   "what": "iOS build output of the shop app",
+   "advice": "keep",
+   "why": "The app is still being worked on, so it is needed again soon."
+  },
+  "cache-000006": {
+   "what": "iOS build output of a color game",
+   "advice": "delete",
+   "why": "The project itself is already gone."
+  },
+  "worktree-00000c": {
+   "what": "Runs the app tests in CI",
+   "advice": "look",
+   "why": "Three test settings are not committed. Check whether another branch has them, and keep .env somewhere."
+  },
+  "worktree-00000d": {
+   "what": "Tries failed uploads again",
+   "advice": "keep",
+   "why": "Pull request #88 is still open, so it is needed for review changes."
+  },
+  "cache-00000e": {
+   "what": "Downloads for Android builds",
+   "advice": "delete",
+   "why": "It comes back when needed. Only the next build is slow."
+  },
+  "model-000012": {
+   "what": "Looks like a speech recognition model",
+   "advice": "look",
+   "why": "Nothing says what used it. Check whether a project still does."
+  }
  },
- "worktree-000002": {
-  "what": "상품 목록에 기존 ID 유지",
-  "advice": "delete",
-  "why": "PR #413이 병합됐고 잃는 파일이 없습니다."
- },
- "worktree-000003": {
-  "what": "설문 정의 추가",
-  "advice": "delete",
-  "why": "PR #414가 병합됐고 잃는 파일이 없습니다."
- },
- "worktree-000004": {
-  "what": "점수 상세 화면",
-  "advice": "delete",
-  "why": "PR #415가 병합됐고 잃는 파일이 없습니다."
- },
- "worktree-000005": {
-  "what": "빌드 도구 업데이트",
-  "advice": "delete",
-  "why": "PR #416이 병합됐고 잃는 파일이 없습니다."
- },
- "cache-000006": {
-  "what": "색 맞추기 게임의 iOS 빌드 결과",
-  "advice": "delete",
-  "why": "원래 프로젝트가 이미 없습니다."
- },
- "cache-000007": {
-  "what": "쇼핑 앱의 iOS 빌드 결과",
-  "advice": "keep",
-  "why": "앱을 계속 작업하고 있어 곧 다시 필요합니다."
- },
- "worktree-00000c": {
-  "what": "앱 테스트를 CI에서 돌리는 작업",
-  "advice": "look",
-  "why": "커밋 안 한 테스트 설정 3개가 있습니다. 다른 브랜치에 옮겼는지 확인하고, .env는 따로 보관하세요."
- },
- "worktree-00000d": {
-  "what": "업로드 실패 시 재시도",
-  "advice": "keep",
-  "why": "PR #88이 아직 열려 있어 리뷰 수정에 다시 필요합니다."
- },
- "cache-00000e": {
-  "what": "Android 빌드용 다운로드 캐시",
-  "advice": "delete",
-  "why": "필요할 때 다시 받습니다. 다음 빌드만 한 번 느려집니다."
- },
- "model-000012": {
-  "what": "음성 인식 모델로 보임",
-  "advice": "look",
-  "why": "어디에 썼는지는 기록에 없습니다. 쓰는 프로젝트가 있는지 확인하세요."
+ "ko": {
+  "worktree-000001": {
+   "what": "테스트 시나리오 라벨 정리",
+   "advice": "delete",
+   "why": "PR #412가 병합됐고 잃는 파일이 없습니다."
+  },
+  "worktree-000002": {
+   "what": "상품 목록에 기존 ID 유지",
+   "advice": "delete",
+   "why": "PR #413이 병합됐고 잃는 파일이 없습니다."
+  },
+  "worktree-000003": {
+   "what": "설문 정의 추가",
+   "advice": "delete",
+   "why": "PR #414가 병합됐고 잃는 파일이 없습니다."
+  },
+  "worktree-000004": {
+   "what": "점수 상세 화면",
+   "advice": "delete",
+   "why": "PR #415가 병합됐고 잃는 파일이 없습니다."
+  },
+  "worktree-000005": {
+   "what": "빌드 도구 업데이트",
+   "advice": "delete",
+   "why": "PR #416이 병합됐고 잃는 파일이 없습니다."
+  },
+  "cache-000006": {
+   "what": "색 맞추기 게임의 iOS 빌드 결과",
+   "advice": "delete",
+   "why": "원래 프로젝트가 이미 없습니다."
+  },
+  "cache-000007": {
+   "what": "쇼핑 앱의 iOS 빌드 결과",
+   "advice": "keep",
+   "why": "앱을 계속 작업하고 있어 곧 다시 필요합니다."
+  },
+  "worktree-00000c": {
+   "what": "앱 테스트를 CI에서 돌리는 작업",
+   "advice": "look",
+   "why": "커밋 안 한 테스트 설정 3개가 있습니다. 다른 브랜치에 옮겼는지 확인하고, .env는 따로 보관하세요."
+  },
+  "worktree-00000d": {
+   "what": "업로드 실패 시 재시도",
+   "advice": "keep",
+   "why": "PR #88이 아직 열려 있어 리뷰 수정에 다시 필요합니다."
+  },
+  "cache-00000e": {
+   "what": "Android 빌드용 다운로드 캐시",
+   "advice": "delete",
+   "why": "필요할 때 다시 받습니다. 다음 빌드만 한 번 느려집니다."
+  },
+  "model-000012": {
+   "what": "음성 인식 모델로 보임",
+   "advice": "look",
+   "why": "어디에 썼는지는 기록에 없습니다. 쓰는 프로젝트가 있는지 확인하세요."
+  }
  }
 }
