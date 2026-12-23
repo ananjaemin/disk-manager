@@ -37,8 +37,26 @@ Disk Manager는 지우자고 하기 **전에** 이런 것부터 확인합니다.
 
 ## 설치
 
-macOS 14 이상, [Xcode](https://developer.apple.com/xcode/), [Rust](https://rustup.rs)가 필요합니다. 아직 바로 받을 수 있는
-파일이 없어서, 스크립트가 여러분의 Mac에서 앱을 만듭니다.
+macOS 14 이상이 필요하고, Apple Silicon과 Intel Mac에서 모두 됩니다.
+
+1. [최신 버전](https://github.com/ananjaemin/disk-manager/releases/latest)에서 **DMG**를 받습니다.
+2. 열어서 **Disk Manager**를 응용 프로그램 폴더로 끌어다 놓습니다.
+3. 앱을 엽니다. 누가 만들었는지 확인할 수 없다는 메시지가 나오면 닫습니다.
+4. **시스템 설정 > 개인정보 보호 및 보안**에서 아래로 내려 **그래도 열기**를 누르고, 이어서 **열기**를 누릅니다.
+
+3번과 4번이 필요한 이유는 유료 Apple 개발자 계정으로 서명하지 않았기 때문입니다. Apple의 설명은
+[여기](https://support.apple.com/en-us/102445)에 있습니다. 이 과정이 내키지 않으면 [직접 만들어도](#직접-만들기) 됩니다.
+
+> [!IMPORTANT]
+> 그다음 macOS가 문서 같은 폴더를 읽어도 되는지 묻고, 업데이트한 뒤에 다시 물을 수도 있습니다. 바로 답해 주세요. 답할 때까지
+> 다른 프로그램도 그 폴더를 읽지 못하고 기다릴 수 있습니다.
+
+첫 확인은 모든 폴더를 읽어서 몇 분 걸립니다. 다음부터는 몇 초면 됩니다. 재시동한 뒤에도 메뉴바에 나오게 하려면 앱 설정에서
+**로그인할 때 열기**를 켜세요. 업데이트할 때는 새 DMG를 받아 앱을 바꿔 넣으면 됩니다.
+
+### 직접 만들기
+
+[Xcode](https://developer.apple.com/xcode/)와 [Rust](https://rustup.rs)가 필요합니다. 3번과 4번은 하지 않아도 됩니다.
 
 ```sh
 git clone https://github.com/ananjaemin/disk-manager.git
@@ -48,12 +66,6 @@ app/install.sh
 
 `/Applications`에 설치하고, 로그인할 때 메뉴바가 자동으로 켜지게 합니다. 자동 실행을 원하지 않으면 `--no-login`을 붙이세요.
 업데이트할 때는 다시 실행하면 됩니다.
-
-> [!IMPORTANT]
-> 앱을 처음 열 때와 업데이트한 뒤에, macOS가 문서 같은 폴더를 읽어도 되는지 묻습니다. 바로 답해 주세요. 답할 때까지 다른
-> 프로그램도 그 폴더를 읽지 못하고 기다릴 수 있습니다.
-
-첫 확인은 모든 폴더를 읽어서 몇 분 걸립니다. 다음부터는 몇 초면 됩니다.
 
 ## 무엇을 보나요
 
@@ -107,10 +119,10 @@ GitHub에서 PR을 확인할 때는 `gh`가 잠깐 60MB쯤 따로 씁니다.
 
 ## 다른 Mac 연결
 
-엔진을 다른 Mac에 한 번 복사합니다. 업데이트한 뒤에도 다시 복사하세요.
+앱 안에 있는 엔진을 다른 Mac에 한 번 복사합니다. 업데이트한 뒤에도 다시 복사하세요.
 
 ```sh
-scp engine/target/release/disk-manager mini.local:.local/bin/
+scp "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" mini.local:.local/bin/
 ```
 
 그다음 [설정](#설정)의 `hosts`에 추가하면 앱 왼쪽 목록과 메뉴바에 나옵니다. 모든 연결은 여러분의 SSH 키로 하고, 지우기 전 확인은
@@ -130,10 +142,10 @@ scp engine/target/release/disk-manager mini.local:.local/bin/
 
 ## 터미널과 코딩 에이전트
 
-앱과 명령줄은 같은 엔진을 씁니다. 엔진을 만든 뒤 `PATH`에 있는 폴더로 복사하세요.
+명령줄 프로그램은 앱 안에 있습니다. `PATH`에 있는 폴더에 연결하세요.
 
 ```sh
-cp engine/target/release/disk-manager ~/.local/bin/
+ln -s "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" ~/.local/bin/
 
 disk-manager scan                    # 확인하고 설명만 합니다. 지우지 않습니다
 disk-manager show worktree-1a2b3c    # 항목 하나의 모든 정보
@@ -188,6 +200,7 @@ disk-manager log <text>              # 무엇을 지웠고 어떻게 되돌리�
 cd engine && cargo test && cargo clippy --all-targets
 cd app && swift test        # 먼저 엔진을 --release로 만들어야 합니다
 app/pictures.sh             # 이 페이지의 그림을 그립니다
+app/release.sh              # DMG를 만듭니다
 ```
 
 `engine/`은 찾고, 확인하고, 지우는 Rust 프로그램입니다. `app/`에는 앱 창(SwiftUI)과 메뉴바(AppKit)가 있습니다. 안전하게 지우기
@@ -195,4 +208,4 @@ app/pictures.sh             # 이 페이지의 그림을 그립니다
 
 ## 라이선스
 
-[MIT](LICENSE)
+[MIT](LICENSE). 앱에 들어 있는 라이브러리의 라이선스는 앱 설정에서 볼 수 있습니다.

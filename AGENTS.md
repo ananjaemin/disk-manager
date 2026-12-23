@@ -23,5 +23,7 @@ first, right after safety.
 - Blockers stop a delete. Doubts are shown to a person. Add a new rule to a collector as one of them.
 - This repository is meant to be public. Keep names of people, companies, hosts and private projects
   out of code, tests and docs. They belong in the user's config.
+- A release needs the same new version in `app/Support/Window.plist`, `app/Support/Menu.plist` and `engine/Cargo.toml`.
+  The window renews the menu bar program when the version differs. `app/release.sh` checks this and makes the DMG.
 - The README is in four languages. Change `README.md` first, then the same place in `README.ko.md`, `README.zh-CN.md`
   and `README.ja.md`. `app/pictures.sh` draws their pictures from example data, never from a real Mac.

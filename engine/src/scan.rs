@@ -37,7 +37,12 @@ pub fn chip() -> String {
     let mut size = name.len();
     unsafe { libc::sysctlbyname(c"machdep.cpu.brand_string".as_ptr(), name.as_mut_ptr().cast(), &mut size, std::ptr::null_mut(), 0) };
     let name = CStr::from_bytes_until_nul(&name).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    name.trim_start_matches("Apple ").to_string()
+    short_chip(&name)
+}
+
+/// Intel's names are long, and differ in ways that do not help to tell two Macs apart.
+fn short_chip(name: &str) -> String {
+    if name.starts_with("Intel") { "Intel Mac".into() } else { name.trim_start_matches("Apple ").to_string() }
 }
 
 /// Processor seconds of this program and of the ones it ran, and its peak memory in bytes.
@@ -109,4 +114,15 @@ pub fn recheck(config: &Config, item: &Item) -> Result<(Option<Item>, Vec<String
     let mut ctx = Context { config, usage: Usage::read(config)?, history, now: now(), sizes, warnings, only: Some(item.id.clone()) };
     let found = collect(&mut ctx, &[item.kind], &mut |_| ()).into_iter().find(|i| i.id == item.id);
     Ok((found, ctx.warnings))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_mac_is_called_by_a_short_name() {
+        assert_eq!(short_chip("Apple M1 Max"), "M1 Max");
+        assert_eq!(short_chip("Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz"), "Intel Mac");
+    }
 }

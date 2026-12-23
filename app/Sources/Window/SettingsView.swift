@@ -47,6 +47,14 @@ struct SettingsView: View {
                     Hairline(inset: 14)
                     line(t("Check once a day"), t("When the Mac has time for it. It deletes nothing")) { Toggle(t("Check once a day"), isOn: $daily).toggleStyle(.switch).labelsHidden() }
                 }
+                HStack {
+                    Text("Disk Manager \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                    Spacer()
+                    if let file = resource("Licenses.txt") {
+                        Button(t("Licenses")) { NSWorkspace.shared.open(file) }.buttonStyle(.plain).foregroundStyle(p.accent.ui)
+                    }
+                }
+                .font(.system(size: 12)).foregroundStyle(p.ink2.ui).padding(.horizontal, 2).padding(.top, 20)
             }
             .padding(22)
         }
@@ -91,9 +99,9 @@ private struct ThemeButton: View {
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(p.line2.ui))
                     .padding(3)
                     .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(on ? p.accent.ui : .clear, lineWidth: 2.5))
-                Text(t(id)).fontWeight(on ? .bold : .medium)
+                Text(t(id).capitalized).fontWeight(on ? .bold : .medium)
             }
         }
-        .buttonStyle(.plain).accessibilityLabel(t(id)).accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(.plain).accessibilityLabel(t(id).capitalized).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
