@@ -23,12 +23,15 @@ Main checkouts, Docker data and personal folders are never offered.
 
 ## Use
 
-Needs macOS and Node.js 22.18 or newer. The Xcode command line tools make sizes exact.
+Needs macOS, and Rust to build it. The result is one file of about 1 MB.
 
-    node src/cli.ts scan                    # measure and explain; deletes nothing
-    node src/cli.ts show worktree-1a2b3c    # everything known about one item
-    node src/cli.ts clean <plan> <id>...    # check again, ask, delete
-    node src/cli.ts log <text>              # what was deleted and how to get it back
+    cargo build --release --manifest-path engine/Cargo.toml
+    cp engine/target/release/disk-manager ~/.local/bin/
+
+    disk-manager scan                    # measure and explain; deletes nothing
+    disk-manager show worktree-1a2b3c    # everything known about one item
+    disk-manager clean <plan> <id>...    # check again, ask, delete
+    disk-manager log <text>              # what was deleted and how to get it back
 
 To let an agent run it, point the agent at `skills/disk-manager/SKILL.md`.
 
@@ -36,6 +39,20 @@ To let an agent run it, point the agent at `skills/disk-manager/SKILL.md`.
 
 macOS files can share disk blocks, so a folder's size is not what deleting it frees. A range such as
 `2.8G to 13G` means at least 2.8 GB is freed, and up to 13 GB if everything sharing it goes too.
+
+## What it costs
+
+The engine runs when asked and exits, so nothing stays in memory. On a Mac with 63 items in 71 folders
+a scan reads everything once. After that, macOS tells it what changed: a scan with little new takes
+about 4 seconds, 2 to 3 seconds of processor time and 10 MB of memory. Asking GitHub about a pull request
+starts `gh`, which briefly needs about 60 MB of its own.
+
+- Only folders that changed are read again. One that is in use, or was used today, keeps the size from
+  its last look, because it is not offered anyway. `sizeAsOf` says when that was.
+- `--background` uses the efficiency cores and gives way to all other work.
+- `--fresh` forgets what is remembered.
+
+The second look before a delete never uses remembered answers.
 
 ## Safety
 
@@ -46,6 +63,11 @@ macOS files can share disk blocks, so a folder's size is not what deleting it fr
   `~/.local/state/disk-manager/backups`.
 - Worktrees are removed through git, so branches stay. Commits on no branch, such as amended ones,
   are kept under `refs/disk-manager/`.
+- A worktree whose submodules were ever fetched, or hold files, is never deleted: their work may exist
+  nowhere else.
+- Build folders count as rebuildable, but signing keys and git checkouts inside them are found, shown and
+  backed up. A folder with another disk mounted in it is never deleted.
+- Stopping the program stops the delete. On another Mac (`--host`) a delete that has begun may go on.
 - Every delete is logged with what the item was and how to restore it.
 
 macOS shows open files only for your own user. A program running as root is noticed only when the
@@ -63,7 +85,7 @@ Nothing leaves your Mac except pull request lookups through your own `gh`.
   "referenceRoots": ["~/scripts"],
   "protect": ["~/Developer/keep-this"],
   "idleDays": { "worktree": 3, "device": 30, "runtime": 60 },
-  "hosts": { "mini": { "ssh": "mini.local", "command": "node ~/disk-manager/src/cli.ts" } }
+  "hosts": { "mini": { "ssh": "mini.local", "command": "~/.local/bin/disk-manager" } }
 }
 ```
 
@@ -72,5 +94,9 @@ script still uses is not offered as unused. With `hosts`, add `--host mini` to r
 
 ## Develop
 
-    pnpm install
-    pnpm check
+    cd engine
+    cargo test
+    cargo clippy --all-targets
+    cargo run --release --example costs    # what each part of a scan costs on this Mac
+
+`design/themes.json` holds the colors for the Mac app.

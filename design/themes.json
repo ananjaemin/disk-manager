@@ -1,0 +1,12 @@
+{
+  "default": "sky",
+  "note": "tint colors the greys; accent and onAccent are [light, dark]; kinds are worktree, build output, download, emulator, model; wall runs from back to front",
+  "themes": {
+    "sky": { "name": "하늘", "tint": "#2f63ad", "accent": ["#0b63ce", "#62adff"], "onAccent": ["#ffffff", "#03203f"], "kinds": ["#0b63ce", "#0a7890", "#5a54d0", "#b45c06", "#c13f63"], "art": "arcs", "wall": [["#eaf3fd", "#cfe3fa", "#9cc5f4", "#5f9dea", "#2f6fd0"], ["#0b1322", "#12233f", "#1a3a69", "#215199", "#2f6fd0"]] },
+    "sea": { "name": "바다", "tint": "#1c7a74", "accent": ["#0b7f74", "#3cc4b0"], "onAccent": ["#ffffff", "#04231f"], "kinds": ["#0b7f74", "#2868d8", "#6554d4", "#b45c06", "#c13f63"], "art": "waves", "wall": [["#b9e3e6", "#f3e0cf", "#75c4c4", "#348f9c", "#1e5f7d"], ["#0d1c2c", "#274656", "#205a66", "#123e52", "#0a2235"]] },
+    "lilac": { "name": "라일락", "tint": "#6a53b8", "accent": ["#6243d0", "#b3a2ff"], "onAccent": ["#ffffff", "#1d1048"], "kinds": ["#6243d0", "#b03a92", "#2f6cc8", "#b45c06", "#c43c56"], "art": "glow", "wall": [["#efe9fb", "#c9b6f7", "#f7c1dd", "#a9c8f8", "#fbe0ec"], ["#15112a", "#3a2782", "#7a2c66", "#1f3f86", "#4a2a78"]] },
+    "dusk": { "name": "노을", "tint": "#96485a", "accent": ["#8c3478", "#f0a0cf"], "onAccent": ["#ffffff", "#3a0a2c"], "kinds": ["#8c3478", "#c0452a", "#9a5f00", "#4c5fc0", "#1f7a82"], "art": "dunes", "wall": [["#fbd9c0", "#f7b7a3", "#e08a8c", "#b85a80", "#6c3470", "#fff0d8"], ["#1f1430", "#5a2a4c", "#6a2f56", "#3f1f4a", "#1c1230", "#f0a37c"]] },
+    "citrus": { "name": "시트러스", "tint": "#6c7420", "accent": ["#4a6b0c", "#c6e35c"], "onAccent": ["#ffffff", "#1e2a02"], "kinds": ["#4a6b0c", "#c04a08", "#8a6400", "#1f7a6c", "#b83a5c"], "art": "fruit", "wall": [["#f8ecb0", "#f5cf4c", "#f6a24a", "#a9c94c", "#fff7d6"], ["#1d2010", "#4a4a10", "#7a4012", "#3c5a1a", "#2c3014"]] },
+    "graphite": { "name": "그래파이트", "tint": "#5c646e", "accent": ["#24282e", "#eef0f2"], "onAccent": ["#ffffff", "#17191c"], "kinds": ["#2a2f36", "#565f6a", "#6d7580", "#4a525c", "#3a4048"], "kindsDark": ["#6b737d", "#5f6771", "#4b525b", "#5f6771", "#565e68"], "art": "folds", "wall": [["#f3f4f5", "#e2e4e7", "#cdd1d6", "#aeb4bc", "#8a929c"], ["#0f1012", "#1a1c1f", "#25282c", "#33373d", "#454a52"]] }
+  }
+}
