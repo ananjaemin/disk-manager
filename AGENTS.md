@@ -27,3 +27,4 @@ first, right after safety.
   The window renews the menu bar program when the version differs. `app/release.sh` checks this and makes the DMG.
 - The README is in four languages. Change `README.md` first, then the same place in `README.ko.md`, `README.zh-CN.md`
   and `README.ja.md`. `app/pictures.sh` draws their pictures from example data, never from a real Mac.
+- The video at the top of the READMEs is an attachment on GitHub, not a file here. GitHub shows a player only for those.

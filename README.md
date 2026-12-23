@@ -13,17 +13,19 @@
 ![Rust](https://img.shields.io/badge/engine-Rust-5a54d0?style=flat-square&logo=rust&logoColor=white)
 ![Swift](https://img.shields.io/badge/app-Swift-b45c06?style=flat-square&logo=swift&logoColor=white)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.en.webp">
-  <img src="docs/images/hero-light.en.webp" alt="The Disk Manager window and its menu bar panel" width="1000">
-</picture>
-
 </div>
+
+https://github.com/user-attachments/assets/1271d2a7-c75f-4c4c-9d78-4d0aa1d37a29
 
 Cleaning tools know which folders are caches. They do not know that a worktree still holds an unpushed commit, that a
 script depends on an old emulator, or that deleting a 13 GB folder would free only 3 GB because the rest is shared.
 
 Disk Manager checks those things **before** it offers anything.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.en.webp">
+  <img src="docs/images/hero-light.en.webp" alt="The Disk Manager window and its menu bar panel" width="1000">
+</picture>
 
 ## Highlights
 

@@ -13,17 +13,19 @@
 ![Rust](https://img.shields.io/badge/engine-Rust-5a54d0?style=flat-square&logo=rust&logoColor=white)
 ![Swift](https://img.shields.io/badge/app-Swift-b45c06?style=flat-square&logo=swift&logoColor=white)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.ko.webp">
-  <img src="docs/images/hero-light.ko.webp" alt="Disk Manager 앱 창과 메뉴바 창" width="1000">
-</picture>
-
 </div>
+
+https://github.com/user-attachments/assets/1271d2a7-c75f-4c4c-9d78-4d0aa1d37a29
 
 청소 도구는 어떤 폴더가 캐시인지 압니다. 하지만 worktree에 아직 push하지 않은 커밋이 있는지, 스크립트가 오래된 에뮬레이터를
 쓰고 있는지, 13GB 폴더를 지워도 나머지는 공유 중이라 3GB만 비워지는지는 모릅니다.
 
 Disk Manager는 지우자고 하기 **전에** 이런 것부터 확인합니다.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.ko.webp">
+  <img src="docs/images/hero-light.ko.webp" alt="Disk Manager 앱 창과 메뉴바 창" width="1000">
+</picture>
 
 ## 특징
 
