@@ -5,6 +5,8 @@
 set -eu
 cd "$(dirname "$0")"
 jobs="${JOBS:-$(sysctl -n hw.ncpu)}"
+# Rust notes where its sources were. That would put this Mac's user name into the program.
+export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home"
 build_engine() { cargo build --release --quiet --jobs "$jobs" --manifest-path ../engine/Cargo.toml "$@"; }
 mkdir -p build
 if [ "${UNIVERSAL:-}" = 1 ]; then
