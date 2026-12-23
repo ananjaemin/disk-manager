@@ -1,8 +1,10 @@
 use crate::collect::worktrees::{changed_file, changes, git};
 use crate::config::Config;
 use crate::process::cmd;
+use crate::say;
 use crate::scan::{machine, recheck};
 use crate::store::{LogEntry, log, pretty};
+use crate::text::{Text, join};
 use crate::types::{Action, Item, Kind, Plan, Verdict};
 use crate::util::{DAY, HOME, Result, disk_space, exists, is_inside, iso, mounted_inside, now, parent, parse_iso, real, write_private};
 use serde::Serialize;
@@ -16,8 +18,29 @@ pub struct Outcome {
     pub name: String,
     /// `deleted`, `skipped` or `failed`.
     pub status: &'static str,
-    pub detail: String,
+    pub detail: Text,
+    /// What about the item was against it.
+    pub reasons: Vec<Text>,
     pub backup: Option<String>,
+}
+
+/// Why an item is left alone.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Refusal {
+    pub why: Text,
+    pub reasons: Vec<Text>,
+}
+
+impl From<Text> for Refusal {
+    fn from(why: Text) -> Refusal {
+        Refusal { why, reasons: vec![] }
+    }
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}{}{}", self.why, if self.reasons.is_empty() { "" } else { ": " }, join(&self.reasons))
+    }
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -32,17 +55,17 @@ pub fn needs_discard(item: &Item) -> bool {
 }
 
 /// Reasons to refuse a confirmed item, from the plan alone.
-pub fn refuse(plan: &Plan, item: &Item, discard: bool) -> Option<String> {
+pub fn refuse(plan: &Plan, item: &Item, discard: bool) -> Option<Refusal> {
     // A time that cannot be read, or lies in the future, proves nothing about how old the scan is.
     let age = parse_iso(&plan.created_at).map(|at| now() - at);
     if age.is_none_or(|age| !(-60_000..=DAY).contains(&age)) {
-        return Some("the scan is more than a day old: scan again".into());
+        return Some(say!("the scan is more than a day old: scan again").into());
     }
     if item.verdict == Verdict::Blocked {
-        return Some(format!("blocked: {}", item.reasons.join("; ")));
+        return Some(Refusal { why: say!("blocked"), reasons: item.reasons.clone() });
     }
     if needs_discard(item) && !discard {
-        return Some(format!("it holds work that is saved nowhere else ({} file(s)): confirm it alone with --discard", item.loses.len()));
+        return Some(say!("it holds work that is saved nowhere else ({} file(s)): confirm it alone with --discard", item.loses.len()).into());
     }
     None
 }
@@ -60,18 +83,18 @@ fn without_numbers(reason: &str) -> String {
 }
 
 /// Reasons to refuse after the second look.
-pub fn changed(before: &Item, after: Option<&Item>) -> Option<String> {
-    let Some(after) = after else { return Some("it could not be checked again, or it is already gone".into()) };
+pub fn changed(before: &Item, after: Option<&Item>) -> Option<Refusal> {
+    let Some(after) = after else { return Some(say!("it could not be checked again, or it is already gone").into()) };
     if after.verdict == Verdict::Blocked {
-        return Some(format!("blocked: {}", after.reasons.join("; ")));
+        return Some(Refusal { why: say!("blocked"), reasons: after.reasons.clone() });
     }
     if after.fingerprint != before.fingerprint || after.action != before.action {
-        return Some("it changed after you saw it: scan again".into());
+        return Some(say!("it changed after you saw it: scan again").into());
     }
     // Counts and days move on their own; the fingerprint covers what they count.
-    let known: HashSet<String> = before.reasons.iter().map(|r| without_numbers(r)).collect();
-    let fresh: Vec<&str> = after.reasons.iter().filter(|r| !known.contains(&without_numbers(r))).map(String::as_str).collect();
-    (!fresh.is_empty()).then(|| format!("new since the scan: {}", fresh.join("; ")))
+    let known: HashSet<String> = before.reasons.iter().map(|r| without_numbers(&r.to_string())).collect();
+    let fresh: Vec<Text> = after.reasons.iter().filter(|r| !known.contains(&without_numbers(&r.to_string()))).cloned().collect();
+    (!fresh.is_empty()).then(|| Refusal { why: say!("new since the scan"), reasons: fresh })
 }
 
 /// The last guard before `rm`: a real folder, strictly inside its known parent, inside the home or temp folder.
@@ -235,22 +258,22 @@ pub fn clean(config: &Config, plan: &Plan, ids: &[String], discard: bool, progre
     let mut outcomes = Vec::new();
     for item in items {
         let mut backup = None;
-        let (status, detail) = match refuse(plan, item, discard) {
-            Some(why) => ("skipped", why),
+        let (status, Refusal { why: detail, reasons }) = match refuse(plan, item, discard) {
+            Some(refusal) => ("skipped", refusal),
             None => {
                 progress(&item.name);
                 match one(config, plan, item, &mut backup) {
-                    Ok(None) => ("deleted", item.recovery.clone()),
-                    Ok(Some(why)) => ("skipped", why),
+                    Ok(None) => ("deleted", item.recovery.clone().into()),
+                    Ok(Some(refusal)) => ("skipped", refusal),
                     Err(error) => {
                         let entry = LogEntry { error: Some(error.clone()), ..entry("failed", plan, item, &backup) };
                         log(config, &entry)?;
-                        ("failed", error)
+                        ("failed", Text::from(error).into())
                     }
                 }
             }
         };
-        outcomes.push(Outcome { id: item.id.clone(), name: item.name.clone(), status, detail, backup });
+        outcomes.push(Outcome { id: item.id.clone(), name: item.name.clone(), status, detail, reasons, backup });
     }
     Ok(Cleaned { outcomes, before, after: disk_space()?.0 })
 }
@@ -260,10 +283,11 @@ fn entry(event: &str, plan: &Plan, item: &Item, backup: &Option<String>) -> LogE
 }
 
 /// Deletes one item, or says why it was left alone.
-fn one(config: &Config, plan: &Plan, item: &Item, backup: &mut Option<String>) -> Result<Option<String>> {
+fn one(config: &Config, plan: &Plan, item: &Item, backup: &mut Option<String>) -> Result<Option<Refusal>> {
     let (again, warnings) = recheck(config, item)?;
-    if let Some(late) = changed(item, again.as_ref()) {
-        return Ok(Some([vec![late], warnings].concat().join("; ")));
+    if let Some(mut late) = changed(item, again.as_ref()) {
+        late.reasons.extend(warnings.into_iter().map(Text::from));
+        return Ok(Some(late));
     }
     let again = again.ok_or("it is gone")?;
     if needs_discard(&again) {

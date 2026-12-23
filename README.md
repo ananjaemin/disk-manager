@@ -6,8 +6,8 @@ Cleaning tools know which folders are caches. They do not know that a worktree s
 unpushed commit, that a bot depends on an old emulator, or that a 13 GB folder would free only
 3 GB because the rest is shared. disk-manager checks those things before it offers anything.
 
-It is built to be driven by a coding agent: the code measures, checks and deletes, and the agent
-explains and asks. It also works by hand in a terminal.
+There are three ways to use it: a Mac app with a menu bar item, a coding agent, or a terminal. All of
+them run the same engine, so the same checks stand before every delete.
 
 ## What it looks at
 
@@ -39,6 +39,25 @@ To let an agent run it, point the agent at `skills/disk-manager/SKILL.md`.
 
 macOS files can share disk blocks, so a folder's size is not what deleting it frees. A range such as
 `2.8G to 13G` means at least 2.8 GB is freed, and up to 13 GB if everything sharing it goes too.
+
+## The Mac app
+
+    app/build.sh
+    open "app/build/Disk Manager.app"
+
+Needs macOS 14 and Xcode to build. The app is signed for your own Mac only, and macOS asks once whether
+it may read folders such as Documents.
+
+- The window shows what can go, true to size. Closing it ends it, which gives its memory (about 45 MB)
+  back.
+- The menu bar item shows the free space. It is a separate program without SwiftUI: about 15 MB, and
+  no measurable processor time while idle.
+- Other Macs from `hosts` in the settings below appear in the sidebar, reached over SSH with your own keys.
+  Copy the engine there once, and again after an update:
+  `scp engine/target/release/disk-manager mini.local:.local/bin/`
+- Six themes, light and dark, in English and Korean.
+
+Sizes in the app count gigabytes like System Settings does (1000³ bytes). The command line uses 1024³.
 
 ## What it costs
 
@@ -99,4 +118,8 @@ script still uses is not offered as unused. With `hosts`, add `--host mini` to r
     cargo clippy --all-targets
     cargo run --release --example costs    # what each part of a scan costs on this Mac
 
-`design/themes.json` holds the colors for the Mac app.
+    cd app
+    swift test                             # needs the engine built with --release
+    "build/Disk Manager.app/Contents/MacOS/DiskManager" --snapshot <folder>    # draws every page
+
+For `--snapshot`, set `DISK_MANAGER_REPO` to this folder. `design/themes.json` holds the colors.

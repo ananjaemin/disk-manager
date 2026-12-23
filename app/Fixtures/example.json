@@ -1,0 +1,970 @@
+{
+ "id": "20261223-120000",
+ "host": "example",
+ "machine": "example",
+ "createdAt": "2026-12-23T12:00:00.000Z",
+ "free": 239000000000,
+ "total": 994000000000,
+ "items": [
+  {
+   "id": "worktree-000001",
+   "kind": "worktree",
+   "group": "worktree",
+   "name": "shop/feat/labels",
+   "path": "/Users/me/Projects/shop-0",
+   "size": {
+    "min": 3100000000,
+    "max": 8300000000
+   },
+   "what": {
+    "text": "Git worktree of shop: Korean labels for test scenarios",
+    "key": "Git worktree of {}: {}",
+    "args": [
+     "shop",
+     "Korean labels for test scenarios"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "commit"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "key": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "args": []
+   },
+   "loses": [],
+   "history": [
+    {
+     "source": "GitHub",
+     "title": "#412 MERGED: Korean labels for test scenarios",
+     "at": "2026-12-14T10:00:00.000Z",
+     "ref": ""
+    },
+    {
+     "source": "Claude Code",
+     "title": "3 sessions",
+     "at": "2026-12-14T08:30:00.000Z",
+     "ref": ""
+    }
+   ],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Projects/shop-0",
+    "root": "/"
+   }
+  },
+  {
+   "id": "worktree-000002",
+   "kind": "worktree",
+   "group": "worktree",
+   "name": "shop/fix/legacy-ids",
+   "path": "/Users/me/Projects/shop-1",
+   "size": {
+    "min": 3000000000,
+    "max": 13500000000
+   },
+   "what": {
+    "text": "Git worktree of shop: Keep old ids in the catalog",
+    "key": "Git worktree of {}: {}",
+    "args": [
+     "shop",
+     "Keep old ids in the catalog"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "commit"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "key": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "args": []
+   },
+   "loses": [],
+   "history": [
+    {
+     "source": "GitHub",
+     "title": "#413 MERGED: Keep old ids in the catalog",
+     "at": "2026-12-14T10:00:00.000Z",
+     "ref": ""
+    },
+    {
+     "source": "Claude Code",
+     "title": "3 sessions",
+     "at": "2026-12-14T08:30:00.000Z",
+     "ref": ""
+    }
+   ],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Projects/shop-1",
+    "root": "/"
+   }
+  },
+  {
+   "id": "worktree-000003",
+   "kind": "worktree",
+   "group": "worktree",
+   "name": "shop/feat/surveys",
+   "path": "/Users/me/Projects/shop-2",
+   "size": {
+    "min": 3000000000,
+    "max": 13500000000
+   },
+   "what": {
+    "text": "Git worktree of shop: Add survey definitions",
+    "key": "Git worktree of {}: {}",
+    "args": [
+     "shop",
+     "Add survey definitions"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "commit"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "key": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "args": []
+   },
+   "loses": [],
+   "history": [
+    {
+     "source": "GitHub",
+     "title": "#414 MERGED: Add survey definitions",
+     "at": "2026-12-14T10:00:00.000Z",
+     "ref": ""
+    },
+    {
+     "source": "Claude Code",
+     "title": "3 sessions",
+     "at": "2026-12-14T08:30:00.000Z",
+     "ref": ""
+    }
+   ],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Projects/shop-2",
+    "root": "/"
+   }
+  },
+  {
+   "id": "worktree-000004",
+   "kind": "worktree",
+   "group": "worktree",
+   "name": "shop/feat/details",
+   "path": "/Users/me/Projects/shop-3",
+   "size": {
+    "min": 3000000000,
+    "max": 13500000000
+   },
+   "what": {
+    "text": "Git worktree of shop: Show score details",
+    "key": "Git worktree of {}: {}",
+    "args": [
+     "shop",
+     "Show score details"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "commit"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "key": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "args": []
+   },
+   "loses": [],
+   "history": [
+    {
+     "source": "GitHub",
+     "title": "#415 MERGED: Show score details",
+     "at": "2026-12-14T10:00:00.000Z",
+     "ref": ""
+    },
+    {
+     "source": "Claude Code",
+     "title": "3 sessions",
+     "at": "2026-12-14T08:30:00.000Z",
+     "ref": ""
+    }
+   ],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Projects/shop-3",
+    "root": "/"
+   }
+  },
+  {
+   "id": "worktree-000005",
+   "kind": "worktree",
+   "group": "worktree",
+   "name": "shop/chore/toolchain",
+   "path": "/Users/me/Projects/shop-4",
+   "size": {
+    "min": 3000000000,
+    "max": 3000000000
+   },
+   "what": {
+    "text": "Git worktree of shop: Update the build tools",
+    "key": "Git worktree of {}: {}",
+    "args": [
+     "shop",
+     "Update the build tools"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "commit"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "key": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "args": []
+   },
+   "loses": [],
+   "history": [
+    {
+     "source": "GitHub",
+     "title": "#416 MERGED: Update the build tools",
+     "at": "2026-12-14T10:00:00.000Z",
+     "ref": ""
+    },
+    {
+     "source": "Claude Code",
+     "title": "3 sessions",
+     "at": "2026-12-14T08:30:00.000Z",
+     "ref": ""
+    }
+   ],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Projects/shop-4",
+    "root": "/"
+   }
+  },
+  {
+   "id": "cache-000006",
+   "kind": "cache",
+   "group": "orphan-build",
+   "name": "ColorGame-abcdef",
+   "path": "/Users/me/Library/Developer/Xcode/DerivedData/ColorGame-abcdef",
+   "size": {
+    "min": 3000000000,
+    "max": 3000000000
+   },
+   "what": {
+    "text": "Xcode build output for ~/Projects/color-game (that project is gone)",
+    "key": "Xcode build output for {} (that project is gone)",
+    "args": [
+     "~/Projects/color-game"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "Rebuilt. The next Xcode build is slow once.",
+    "key": "Rebuilt. The next Xcode build is slow once.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Library/Developer/Xcode/DerivedData/ColorGame-abcdef",
+    "root": "/"
+   }
+  },
+  {
+   "id": "cache-000007",
+   "kind": "cache",
+   "group": "build",
+   "name": "Shop-hgfedc",
+   "path": "/Users/me/Library/Developer/Xcode/DerivedData/Shop-hgfedc",
+   "size": {
+    "min": 7500000000,
+    "max": 7500000000
+   },
+   "what": {
+    "text": "Xcode build output for ~/Projects/shop/ios",
+    "key": "Xcode build output for {}",
+    "args": [
+     "~/Projects/shop/ios"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "Rebuilt. The next Xcode build is slow once.",
+    "key": "Rebuilt. The next Xcode build is slow once.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Library/Developer/Xcode/DerivedData/Shop-hgfedc",
+    "root": "/"
+   }
+  },
+  {
+   "id": "cache-000008",
+   "kind": "cache",
+   "group": "download",
+   "name": "Yarn",
+   "path": "/Users/me/Library/Caches/Yarn",
+   "size": {
+    "min": 350000000,
+    "max": 350000000
+   },
+   "what": {
+    "text": "Yarn downloads",
+    "key": "Yarn downloads",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "Downloaded again when a tool needs it.",
+    "key": "Downloaded again when a tool needs it.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Library/Caches/Yarn",
+    "root": "/"
+   }
+  },
+  {
+   "id": "cache-000009",
+   "kind": "cache",
+   "group": "download",
+   "name": "webkit-2272",
+   "path": "/Users/me/Library/Caches/webkit-2272",
+   "size": {
+    "min": 320000000,
+    "max": 320000000
+   },
+   "what": {
+    "text": "Playwright browser",
+    "key": "Playwright browser",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "Downloaded again when a tool needs it.",
+    "key": "Downloaded again when a tool needs it.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Library/Caches/webkit-2272",
+    "root": "/"
+   }
+  },
+  {
+   "id": "cache-00000a",
+   "kind": "cache",
+   "group": "download",
+   "name": "chromium-1255",
+   "path": "/Users/me/Library/Caches/chromium-1255",
+   "size": {
+    "min": 240000000,
+    "max": 240000000
+   },
+   "what": {
+    "text": "Playwright browser",
+    "key": "Playwright browser",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "Downloaded again when a tool needs it.",
+    "key": "Downloaded again when a tool needs it.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Library/Caches/chromium-1255",
+    "root": "/"
+   }
+  },
+  {
+   "id": "cache-00000b",
+   "kind": "cache",
+   "group": "download",
+   "name": "cache",
+   "path": "/Users/me/Library/Caches/cache",
+   "size": {
+    "min": 220000000,
+    "max": 220000000
+   },
+   "what": {
+    "text": "Bun downloads",
+    "key": "Bun downloads",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "ready",
+   "reasons": [],
+   "recovery": {
+    "text": "Downloaded again when a tool needs it.",
+    "key": "Downloaded again when a tool needs it.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Library/Caches/cache",
+    "root": "/"
+   }
+  },
+  {
+   "id": "worktree-00000c",
+   "kind": "worktree",
+   "group": "worktree",
+   "name": "shop/test/jest-ci",
+   "path": "/Users/me/Projects/shop-ci",
+   "size": {
+    "min": 21500000000,
+    "max": 28000000000
+   },
+   "what": {
+    "text": "Git worktree of shop",
+    "key": "Git worktree of {}",
+    "args": [
+     "shop"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-01T09:00:00.000Z",
+    "source": "T3 Code"
+   },
+   "verdict": "check",
+   "reasons": [
+    {
+     "text": "3 uncommitted file(s)",
+     "key": "{} uncommitted file(s)",
+     "args": [
+      "3"
+     ]
+    },
+    {
+     "text": "ignored files git cannot restore: .env",
+     "key": "ignored files git cannot restore: {}",
+     "args": [
+      ".env"
+     ]
+    },
+    {
+     "text": "no merged pull request found",
+     "key": "no merged pull request found",
+     "args": []
+    }
+   ],
+   "recovery": {
+    "text": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "key": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "args": []
+   },
+   "loses": [
+    "M jest.config.js",
+    "?? tests/setup.ts",
+    "?? tests/wellness.test.ts",
+    "ignored: .env"
+   ],
+   "history": [
+    {
+     "source": "T3 Code",
+     "title": "Run the app tests in CI",
+     "at": "2026-12-01T09:00:00.000Z",
+     "ref": ""
+    }
+   ],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Projects/shop-ci",
+    "root": "/"
+   }
+  },
+  {
+   "id": "worktree-00000d",
+   "kind": "worktree",
+   "group": "worktree",
+   "name": "api/fix/upload-retry",
+   "path": "/Users/me/Projects/api-retry",
+   "size": {
+    "min": 5400000000,
+    "max": 14100000000
+   },
+   "what": {
+    "text": "Git worktree of api: Retry failed uploads",
+    "key": "Git worktree of {}: {}",
+    "args": [
+     "api",
+     "Retry failed uploads"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-22T15:00:00.000Z",
+    "source": "git"
+   },
+   "verdict": "check",
+   "reasons": [
+    {
+     "text": "pull request #88 is open",
+     "key": "pull request #{} is open",
+     "args": [
+      "88"
+     ]
+    },
+    {
+     "text": "last activity 1 day(s) ago (git)",
+     "key": "last activity {} day(s) ago ({})",
+     "args": [
+      "1",
+      "git"
+     ]
+    }
+   ],
+   "recovery": {
+    "text": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "key": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Projects/api-retry",
+    "root": "/"
+   }
+  },
+  {
+   "id": "cache-00000e",
+   "kind": "cache",
+   "group": "build",
+   "name": "caches",
+   "path": "/Users/me/.gradle/caches",
+   "size": {
+    "min": 11900000000,
+    "max": 12100000000
+   },
+   "what": {
+    "text": "Gradle dependency and build cache",
+    "key": "Gradle dependency and build cache",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-23T08:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "check",
+   "reasons": [
+    {
+     "text": "used in the last 24 hours",
+     "key": "used in the last 24 hours",
+     "args": []
+    }
+   ],
+   "recovery": {
+    "text": "Downloaded and rebuilt. The next Android build is slow once.",
+    "key": "Downloaded and rebuilt. The next Android build is slow once.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": "2026-12-23T07:00:00.000Z"
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/.gradle/caches",
+    "root": "/"
+   }
+  },
+  {
+   "id": "emulator-00000f",
+   "kind": "emulator",
+   "group": "emulator",
+   "name": "Pixel_9_Pro",
+   "path": "/Users/me/.android/avd/Pixel_9_Pro.avd",
+   "size": {
+    "min": 6400000000,
+    "max": 6400000000
+   },
+   "what": {
+    "text": "Android emulator",
+    "key": "Android emulator",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "check",
+   "reasons": [
+    {
+     "text": "last used 9 day(s) ago",
+     "key": "last used {} day(s) ago",
+     "args": [
+      "9"
+     ]
+    }
+   ],
+   "recovery": {
+    "text": "Create a new emulator in Android Studio.",
+    "key": "Create a new emulator in Android Studio.",
+    "args": []
+   },
+   "loses": [
+    "apps installed in it, their data and logins"
+   ],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/.android/avd/Pixel_9_Pro.avd",
+    "root": "/"
+   }
+  },
+  {
+   "id": "emulator-000010",
+   "kind": "emulator",
+   "group": "emulator",
+   "name": "Medium_Phone",
+   "path": "/Users/me/.android/avd/Medium_Phone.avd",
+   "size": {
+    "min": 6300000000,
+    "max": 6300000000
+   },
+   "what": {
+    "text": "Android emulator",
+    "key": "Android emulator",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "check",
+   "reasons": [
+    {
+     "text": "last used 9 day(s) ago",
+     "key": "last used {} day(s) ago",
+     "args": [
+      "9"
+     ]
+    }
+   ],
+   "recovery": {
+    "text": "Create a new emulator in Android Studio.",
+    "key": "Create a new emulator in Android Studio.",
+    "args": []
+   },
+   "loses": [
+    "apps installed in it, their data and logins"
+   ],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/.android/avd/Medium_Phone.avd",
+    "root": "/"
+   }
+  },
+  {
+   "id": "emulator-000011",
+   "kind": "emulator",
+   "group": "emulator",
+   "name": "Tablet",
+   "path": "/Users/me/.android/avd/Tablet.avd",
+   "size": {
+    "min": 4800000000,
+    "max": 4800000000
+   },
+   "what": {
+    "text": "Android emulator",
+    "key": "Android emulator",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "check",
+   "reasons": [
+    {
+     "text": "last used 9 day(s) ago",
+     "key": "last used {} day(s) ago",
+     "args": [
+      "9"
+     ]
+    }
+   ],
+   "recovery": {
+    "text": "Create a new emulator in Android Studio.",
+    "key": "Create a new emulator in Android Studio.",
+    "args": []
+   },
+   "loses": [
+    "apps installed in it, their data and logins"
+   ],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/.android/avd/Tablet.avd",
+    "root": "/"
+   }
+  },
+  {
+   "id": "model-000012",
+   "kind": "model",
+   "group": "model",
+   "name": "models--org--speech-large",
+   "path": "/Users/me/.cache/huggingface/hub/models--org--speech-large",
+   "size": {
+    "min": 10500000000,
+    "max": 10500000000
+   },
+   "what": {
+    "text": "Hugging Face model or dataset",
+    "key": "Hugging Face model or dataset",
+    "args": []
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "newest file"
+   },
+   "verdict": "check",
+   "reasons": [
+    {
+     "text": "large download that may be hard to get again",
+     "key": "large download that may be hard to get again",
+     "args": []
+    }
+   ],
+   "recovery": {
+    "text": "Downloaded again, if it is still published and you have access.",
+    "key": "Downloaded again, if it is still published and you have access.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/.cache/huggingface/hub/models--org--speech-large",
+    "root": "/"
+   }
+  },
+  {
+   "id": "worktree-000013",
+   "kind": "worktree",
+   "group": "worktree",
+   "name": "shop/feat/checkout",
+   "path": "/Users/me/Projects/shop-checkout",
+   "size": {
+    "min": 4000000000,
+    "max": 9000000000
+   },
+   "what": {
+    "text": "Git worktree of shop",
+    "key": "Git worktree of {}",
+    "args": [
+     "shop"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "commit"
+   },
+   "verdict": "blocked",
+   "reasons": [
+    {
+     "text": "in use by node (4312), zsh (4300)",
+     "key": "in use by {}",
+     "args": [
+      "node (4312), zsh (4300)"
+     ]
+    }
+   ],
+   "recovery": {
+    "text": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "key": "The branch stays. Run `git worktree add` and install dependencies again.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Projects/shop-checkout",
+    "root": "/"
+   }
+  },
+  {
+   "id": "simulator-000014",
+   "kind": "simulator",
+   "group": "simulator",
+   "name": "iPhone 17",
+   "path": "/Users/me/Library/Developer/CoreSimulator/Devices/A",
+   "size": {
+    "min": 6000000000,
+    "max": 6200000000
+   },
+   "what": {
+    "text": "iOS Simulator device (iOS 27.2)",
+    "key": "iOS Simulator device ({})",
+    "args": [
+     "iOS 27.2"
+    ]
+   },
+   "lastActivity": {
+    "at": "2026-12-14T09:00:00.000Z",
+    "source": "commit"
+   },
+   "verdict": "blocked",
+   "reasons": [
+    {
+     "text": "it is booted",
+     "key": "it is {}",
+     "args": [
+      "booted"
+     ]
+    }
+   ],
+   "recovery": {
+    "text": "Create a new simulator with the same model.",
+    "key": "Create a new simulator with the same model.",
+    "args": []
+   },
+   "loses": [],
+   "history": [],
+   "facts": {
+    "sizeAsOf": null
+   },
+   "fingerprint": "x",
+   "action": {
+    "type": "remove-path",
+    "path": "/Users/me/Library/Developer/CoreSimulator/Devices/A",
+    "root": "/"
+   }
+  }
+ ],
+ "warnings": []
+}

@@ -7,6 +7,7 @@ use disk_manager::history::History;
 use disk_manager::scan::machine;
 use disk_manager::sizes::Sizes;
 use disk_manager::store::each_log;
+use disk_manager::text::join;
 use disk_manager::types::{HistoryEntry, Item, Plan, Verdict};
 use disk_manager::usage::Usage;
 use disk_manager::util::{exists, iso, now};
@@ -15,6 +16,26 @@ use std::fs;
 fn git(cwd: &str, args: &[&str]) -> String {
     let own = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"];
     sh_in(cwd, "git", &[&own, args].concat())
+}
+
+trait Say {
+    fn why(&self) -> String;
+}
+
+impl Say for Item {
+    fn why(&self) -> String {
+        join(&self.reasons)
+    }
+}
+
+trait Full {
+    fn full(&self) -> String;
+}
+
+impl Full for Outcome {
+    fn full(&self) -> String {
+        format!("{} {}", self.detail, join(&self.reasons))
+    }
 }
 
 struct Repo {
@@ -65,7 +86,7 @@ impl Repo {
 
     fn plan(&self, item: &Item) -> Plan {
         let machine = machine().unwrap();
-        Plan { id: "p".into(), host: "h".into(), machine, created_at: iso(now()), free: 0, total: 0, items: vec![item.clone()], warnings: vec![] }
+        Plan { id: "p".into(), host: "h".into(), chip: "c".into(), machine, created_at: iso(now()), free: 0, total: 0, items: vec![item.clone()], warnings: vec![] }
     }
 
     fn remove(&self, item: &Item, discard: bool) -> Outcome {
@@ -100,7 +121,7 @@ fn unsaved_work_is_refused_then_backed_up_and_deleted_with_discard() {
     let item = r.find(&folder);
     assert_eq!(item.verdict, Verdict::Check);
     assert_eq!(item.loses, ["M a.txt", "?? 새 파일.txt", "ignored: .env.local"]);
-    assert!(r.remove(&item, false).detail.contains("saved nowhere else"));
+    assert!(r.remove(&item, false).full().contains("saved nowhere else"));
     assert!(exists(&folder));
 
     let done = r.remove(&item, true);
@@ -214,7 +235,7 @@ fn a_real_process_working_in_the_folder_is_noticed_by_the_second_look() {
     let _worker = Worker::new(&folder);
     let outcome = r.remove(&item, false);
     assert_eq!(outcome.status, "skipped");
-    assert!(outcome.detail.contains("in use by sleep"), "{}", outcome.detail);
+    assert!(outcome.full().contains("in use by sleep"), "{}", outcome.detail);
 }
 
 #[test]
@@ -239,7 +260,7 @@ fn recent_work_and_protected_folders() {
     let mut careful = r.config.clone();
     careful.idle_days.worktree = 3;
     let items = r.look(&careful, Usage::default(), History::default());
-    assert!(items[0].reasons.join(",").contains("last activity today"));
+    assert!(items[0].why().contains("last activity today"));
     let kept = Config { protect: vec![r.t.at("trees")], ..r.config.clone() };
     assert!(r.look(&kept, Usage::default(), History::default()).iter().all(|i| i.path.as_ref() != Some(&folder)));
 }
@@ -285,7 +306,7 @@ fn an_edit_to_a_file_that_was_already_changed_stops_the_delete() {
     fs::write(file, "one and more\n").unwrap();
     let outcome = r.remove(&item, true);
     assert_eq!(outcome.status, "skipped");
-    assert!(outcome.detail.contains("changed after you saw it"), "{}", outcome.detail);
+    assert!(outcome.full().contains("changed after you saw it"), "{}", outcome.detail);
 }
 
 #[test]
@@ -305,7 +326,7 @@ fn worktrees_with_submodules_are_blocked() {
     let folder = r.add("parent");
     git(&folder, &["-c", "protocol.file.allow=always", "submodule", "add", "-q", &r.t.at("origin.git"), "sub"]);
     git(&folder, &["commit", "-qm", "add submodule"]);
-    assert!(r.find(&folder).reasons.join(",").contains("submodules"));
+    assert!(r.find(&folder).why().contains("submodules"));
     // The folder can go while its commits stay behind in git's own folder.
     git(&folder, &["submodule", "deinit", "-q", "-f", "sub"]);
     git(&folder, &["reset", "-q", "--hard", "HEAD~1"]);
@@ -334,7 +355,7 @@ fn an_unfinished_merge_and_a_lock_are_blocked() {
     let state = git(&folder, &["rev-parse", "--absolute-git-dir"]);
     fs::write(format!("{state}/MERGE_HEAD"), "x").unwrap();
     git(&r.main, &["worktree", "lock", &folder]);
-    let reasons = r.find(&folder).reasons.join(",");
+    let reasons = r.find(&folder).why();
     assert!(reasons.contains("unfinished git operation: MERGE_HEAD") && reasons.contains("locked"), "{reasons}");
 }
 
@@ -400,7 +421,7 @@ fn a_new_staged_version_stops_the_delete_although_the_file_is_the_same() {
     let id = git(&folder, &["hash-object", "-w", &blob]);
     git(&folder, &["update-index", "--cacheinfo", &format!("100644,{id},a.txt")]);
     let outcome = r.remove(&item, true);
-    assert!(outcome.status == "skipped" && outcome.detail.contains("changed after you saw it"), "{}", outcome.detail);
+    assert!(outcome.status == "skipped" && outcome.full().contains("changed after you saw it"), "{}", outcome.detail);
 }
 
 #[test]
@@ -438,7 +459,7 @@ fn a_worktree_with_another_one_inside_is_blocked() {
     for inside in ["dist/deep/pages", "notes/pages", "plain"] {
         let path = format!("{folder}/{inside}");
         git(&r.main, &["worktree", "add", "-q", "--detach", &path]);
-        let reasons = r.find(&folder).reasons.join(",");
+        let reasons = r.find(&folder).why();
         assert!(reasons.contains(&format!("another worktree is inside it: {inside}")), "{inside}: {reasons}");
         git(&r.main, &["worktree", "remove", "--force", &path]);
     }
@@ -447,7 +468,7 @@ fn a_worktree_with_another_one_inside_is_blocked() {
     git(&r.t.0, &["clone", "-q", &r.t.at("origin.git"), &elsewhere]);
     git(&folder, &["clone", "-q", &r.t.at("origin.git"), "clone"]);
     git(&elsewhere, &["worktree", "add", "-q", "--detach", &format!("{folder}/clone/linked")]);
-    assert!(r.find(&folder).reasons.join(",").contains("another worktree is inside it: clone/linked"));
+    assert!(r.find(&folder).why().contains("another worktree is inside it: clone/linked"));
     git(&elsewhere, &["worktree", "remove", "--force", &format!("{folder}/clone/linked")]);
     // A clone with a worktree or submodule of its own is backed up whole.
     git(&format!("{folder}/clone"), &["worktree", "add", "-q", "--detach", "own"]);
@@ -476,7 +497,7 @@ fn a_worktree_with_a_disk_mounted_in_it_is_not_offered() {
     sh_in("/", "hdiutil", &["attach", "-quiet", "-nobrowse", "-mountpoint", &place, &image]);
     let item = r.find(&folder);
     sh_in("/", "hdiutil", &["detach", "-quiet", "-force", &place]);
-    assert!(item.reasons.join(",").contains("another disk"), "{:?}", item.reasons);
+    assert!(item.why().contains("another disk"), "{:?}", item.reasons);
 }
 
 #[test]

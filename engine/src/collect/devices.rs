@@ -2,6 +2,8 @@ use super::{Context, Judge, first, item_id};
 use crate::facts;
 use crate::measure::Measurement;
 use crate::process::cmd;
+use crate::say;
+use crate::text::Text;
 use crate::types::{Action, Activity, Item, Kind, Size};
 use crate::usage::references;
 use crate::util::{MIB, Result, base, children, exists, hash, home, idle_days, iso, millis, parent};
@@ -52,11 +54,11 @@ impl Device {
     }
 }
 
-fn seen(days: Option<i64>) -> String {
+fn seen(days: Option<i64>) -> Text {
     match days {
-        None => "no record of use".into(),
-        Some(0) => "used today".into(),
-        Some(days) => format!("last used {days} day(s) ago"),
+        None => say!("no record of use"),
+        Some(0) => say!("used today"),
+        Some(days) => say!("last used {} day(s) ago", days),
     }
 }
 
@@ -113,7 +115,7 @@ fn devices(ctx: &mut Context, listed: BTreeMap<String, Vec<Device>>) -> Vec<Item
         let at = device.last_used().cloned();
         let idle = idle_days(at.as_deref(), ctx.now);
         let mut judge = Judge::default();
-        judge.block(device.state != "Shutdown", || format!("it is {}", device.state.to_lowercase()));
+        judge.block(device.state != "Shutdown", || say!("it is {}", device.state.to_lowercase()));
         judge.used(&ctx.usage.of(&folder));
         judge.tests(&ctx.usage.busy);
         judge.doubt(idle.is_none_or(|days| days < ctx.config.idle_days.device), || seen(idle));
@@ -127,12 +129,13 @@ fn devices(ctx: &mut Context, listed: BTreeMap<String, Vec<Device>>) -> Vec<Item
         items.push(Item {
             id,
             kind: Kind::Simulator,
+            group: "simulator".into(),
             path: Some(folder),
             size: Size { min: size.min, max: size.max },
-            what: format!("iOS Simulator device ({os}){}", if device.is_available { "" } else { ", its runtime is gone" }),
+            what: if device.is_available { say!("iOS Simulator device ({})", os) } else { say!("iOS Simulator device ({}), its runtime is gone", os) },
             verdict,
             reasons,
-            recovery: "Create a new simulator with the same model.".into(),
+            recovery: say!("Create a new simulator with the same model."),
             loses: vec!["apps installed in it, their data and logins".into()],
             history: vec![],
             facts: facts! { "udid": device.udid, "state": device.state, "runtime": os, "available": device.is_available, "sizeAsOf": size.as_of.map(iso) },
@@ -164,24 +167,25 @@ fn runtimes(ctx: &Context, devices: &BTreeMap<String, Vec<Device>>) -> Result<Ve
         let idle = idle_days(runtime.last_used_at.as_deref(), ctx.now);
         let mut judge = Judge::default();
         // simctl may shut down booted simulators while it deletes a runtime, whichever one they use.
-        judge.block(!running.is_empty(), || format!("simulators are running: {}", running.join(", ")));
+        judge.block(!running.is_empty(), || say!("simulators are running: {}", running.join(", ")));
         judge.tests(&ctx.usage.busy);
-        judge.doubt(matched.code != Some(0), || "could not tell which runtime the installed Xcode uses".into());
-        judge.doubt(chosen.contains(&runtime.build), || "the installed Xcode uses it".into());
+        judge.doubt(matched.code != Some(0), || say!("could not tell which runtime the installed Xcode uses"));
+        judge.doubt(chosen.contains(&runtime.build), || say!("the installed Xcode uses it"));
         judge.doubt(idle.is_some_and(|days| days < ctx.config.idle_days.runtime), || seen(idle));
-        judge.doubt(!used.is_empty(), || format!("used by {} simulator(s): {}", used.len(), first(&names, 3)));
+        judge.doubt(!used.is_empty(), || say!("used by {} simulator(s): {}", used.len(), first(&names, 3)));
         let (verdict, reasons) = judge.finish();
         items.push(Item {
             id,
             kind: Kind::Runtime,
+            group: "runtime".into(),
             name: format!("{} ({})", runtime.version, runtime.build),
             path: None,
             size: Size { min: Some(runtime.size_bytes), max: runtime.size_bytes },
-            what: format!("Simulator runtime {}", base(&runtime.runtime_identifier.replace('.', "/"))),
+            what: say!("Simulator runtime {}", base(&runtime.runtime_identifier.replace('.', "/"))),
             last_activity: runtime.last_used_at.map(|at| Activity { at, source: "simctl".into() }),
             verdict,
             reasons,
-            recovery: "Download it again in Xcode Settings > Components. Beta builds may no longer be offered.".into(),
+            recovery: say!("Download it again in Xcode Settings > Components. Beta builds may no longer be offered."),
             loses: vec![],
             history: vec![],
             facts: facts! { "build": runtime.build, "state": runtime.state },
@@ -220,11 +224,12 @@ pub fn emulators(ctx: &mut Context) -> Result<Vec<Item>> {
         items.push(Item {
             id,
             kind: Kind::Emulator,
+            group: "emulator".into(),
             size: Size { min: size.min, max: size.max },
-            what: "Android emulator".into(),
+            what: say!("Android emulator"),
             verdict,
             reasons,
-            recovery: "Create a new emulator in Android Studio.".into(),
+            recovery: say!("Create a new emulator in Android Studio."),
             loses: vec!["apps installed in it, their data and logins".into()],
             history: vec![],
             facts: facts! { "idleDays": idle, "sizeAsOf": size.as_of.map(iso) },

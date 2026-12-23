@@ -5,6 +5,7 @@ use disk_manager::config::{Config, load};
 use disk_manager::history::{claude_sessions, t3_threads};
 use disk_manager::measure::measure;
 use disk_manager::render::size_text;
+use disk_manager::say;
 use disk_manager::sizes::{Need, Sizes};
 use disk_manager::store::{LogEntry, log};
 use disk_manager::types::{Action, Item, Kind, Plan, Size, Verdict};
@@ -16,14 +17,14 @@ use std::time::Duration;
 
 fn item() -> Item {
     Item {
-        id: "cache-1".into(), kind: Kind::Cache, name: "n".into(), path: None, size: Size::default(), what: String::new(), last_activity: None,
-        verdict: Verdict::Ready, reasons: vec![], recovery: String::new(), loses: vec![], history: vec![], facts: Default::default(),
+        id: "cache-1".into(), kind: Kind::Cache, group: "build".into(), name: "n".into(), path: None, size: Size::default(), what: say!(""), last_activity: None,
+        verdict: Verdict::Ready, reasons: vec![], recovery: say!(""), loses: vec![], history: vec![], facts: Default::default(),
         fingerprint: "f".into(), action: Action::RemovePath { path: "/a/b".into(), root: "/a".into() },
     }
 }
 
 fn plan(created_at: String) -> Plan {
-    Plan { id: "p".into(), host: "h".into(), machine: "m".into(), created_at, free: 0, total: 0, items: vec![], warnings: vec![] }
+    Plan { id: "p".into(), host: "h".into(), chip: "c".into(), machine: "m".into(), created_at, free: 0, total: 0, items: vec![], warnings: vec![] }
 }
 
 #[test]
@@ -73,11 +74,11 @@ fn a_plan_refuses_blocked_items_old_scans_and_unsaved_work() {
     let fresh = plan(iso(now()));
     assert_eq!(refuse(&fresh, &item(), false), None);
     for at in [iso(now() - DAY - 1000), iso(now() + DAY), "nonsense".into()] {
-        assert!(refuse(&plan(at), &item(), false).unwrap().contains("more than a day old"));
+        assert!(refuse(&plan(at), &item(), false).unwrap().to_string().contains("more than a day old"));
     }
-    assert!(refuse(&fresh, &Item { verdict: Verdict::Blocked, ..item() }, true).unwrap().contains("blocked"));
+    assert!(refuse(&fresh, &Item { verdict: Verdict::Blocked, ..item() }, true).unwrap().to_string().contains("blocked"));
     let dirty = Item { kind: Kind::Worktree, verdict: Verdict::Check, loses: vec!["M a".into()], ..item() };
-    assert!(refuse(&fresh, &dirty, false).unwrap().contains("--discard"));
+    assert!(refuse(&fresh, &dirty, false).unwrap().to_string().contains("--discard"));
     assert_eq!(refuse(&fresh, &dirty, true), None);
 }
 
@@ -89,9 +90,9 @@ fn the_second_look_refuses_anything_that_is_not_what_was_confirmed() {
     assert!(changed(&item(), Some(&Item { fingerprint: "other".into(), ..item() })).is_some());
     let elsewhere = Action::RemovePath { path: "/a/c".into(), root: "/a".into() };
     assert!(changed(&item(), Some(&Item { action: elsewhere, ..item() })).is_some());
-    let seen = |reason: &str| Item { verdict: Verdict::Check, reasons: vec![reason.into()], ..item() };
+    let seen = |reason: &str| Item { verdict: Verdict::Check, reasons: vec![reason.to_string().into()], ..item() };
     assert_eq!(changed(&seen("last used 9 day(s) ago"), Some(&seen("last used 10 day(s) ago"))), None);
-    assert!(changed(&seen("last used 9 day(s) ago"), Some(&seen("named in ~/bot.json"))).unwrap().contains("new since the scan"));
+    assert!(changed(&seen("last used 9 day(s) ago"), Some(&seen("named in ~/bot.json"))).unwrap().to_string().contains("new since the scan"));
 }
 
 #[test]
