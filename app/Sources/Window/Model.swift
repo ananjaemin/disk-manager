@@ -176,6 +176,16 @@ enum Helper {
         set { try? newValue ? service.register() : service.unregister() }
     }
 
+    /// Changes it, or with nil only looks, and says how it is now. macOS can also wait for the owner's yes in System Settings.
+    static func openAtLogin(_ on: Bool?) -> String {
+        do { if let on { try on ? service.register() : service.unregister() } } catch { if atLogin != on { return "failed, \(error.localizedDescription)" } }
+        return switch service.status {
+        case .enabled: "on"
+        case .requiresApproval: "waiting for System Settings > General > Login Items"
+        default: "off"
+        }
+    }
+
     static var isRunning: Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: Settings.menuID).isEmpty }
 
     static func sync() { if !isRunning { start() } }

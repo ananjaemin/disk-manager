@@ -42,11 +42,12 @@ macOS files can share disk blocks, so a folder's size is not what deleting it fr
 
 ## The Mac app
 
-    app/build.sh
-    open "app/build/Disk Manager.app"
+    app/install.sh            # builds it, puts it in /Applications, starts the menu bar item at login
+    app/install.sh --no-login # the same without the login part
 
-Needs macOS 14 and Xcode to build. The app is signed for your own Mac only, and macOS asks once whether
-it may read folders such as Documents.
+Needs macOS 14 and Xcode to build. The app is signed for your own Mac only. When you first open it, macOS
+asks whether it may read folders such as Documents, and asks again after an update. Answer right away: other
+programs can be kept waiting for those folders until you do.
 
 - The window shows what can go, true to size. Closing it ends it, which gives its memory (about 45 MB)
   back.

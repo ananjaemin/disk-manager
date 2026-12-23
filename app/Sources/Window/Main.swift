@@ -10,6 +10,11 @@ enum Main {
             Snapshot.run(into: words[at + 1], plan: words.count > at + 2 ? words[at + 2] : nil)
             return
         }
+        // For install.sh. Only the installed app itself may register its menu bar program.
+        if let at = words.firstIndex(of: "--open-at-login"), words.count > at + 1 {
+            print("Open at login: \(Helper.openAtLogin(["on": true, "off": false][words[at + 1]]))")
+            return
+        }
         DiskManagerApp.main()
     }
 }
