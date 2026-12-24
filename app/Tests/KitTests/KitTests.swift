@@ -135,6 +135,29 @@ final class DeviceTests: XCTestCase {
         XCTAssertEqual(log.map(\.item.name), ["app/draft", "app/done"])
     }
 
+    func testAnAIThatDoesNotAnswerIsNotSaved() async throws {
+        let before = try Data(contentsOf: home.appendingPathComponent(".config/disk-manager/config.json"))
+        let entered = Connecting(now: nil)
+        XCTAssertFalse(entered.isReady, "a key is missing")
+        entered.key = "sk-test"
+        XCTAssertTrue(entered.isReady)
+        entered.service = .other
+        XCTAssertEqual(entered.key, "", "a key is never carried over to another server")
+        entered.address = "http://127.0.0.1:9/v1"
+        let loaded = await entered.next()
+        XCTAssertFalse(loaded)
+        XCTAssertTrue(try XCTUnwrap(entered.problem).contains("127.0.0.1:9"))
+        XCTAssertNil(entered.models)
+        entered.models = ["m"]
+        entered.model = "m"
+        let connected = await entered.next()
+        XCTAssertFalse(connected)
+        XCTAssertNotNil(entered.problem)
+        XCTAssertEqual(try Data(contentsOf: home.appendingPathComponent(".config/disk-manager/config.json")), before)
+        entered.address = "http://127.0.0.1:10/v1"
+        XCTAssertTrue(entered.models == nil && entered.problem == nil, "another address starts over")
+    }
+
     func testAnUnknownMacIsAProblemNotAnEmptyList() async throws {
         let d = Device(host: "nowhere")
         d.scan()

@@ -49,6 +49,16 @@ enum Snapshot {
                 draw(sheet, nil, dark, "\(folder)/\(name)-\(dark ? "dark" : "light").png")
             }
         }
+        for (name, service, models) in [("connect", Connecting.Service.anthropic, nil), ("connect-model", .openai, ["gpt-mini"]), ("connect-ollama", .ollama, nil), ("connect-other", .other, [])] as [(String, Connecting.Service, [String]?)] {
+            for dark in [false, true] {
+                let entered = Connecting(now: nil)
+                entered.service = service
+                (entered.models, entered.model) = (models, models?.first ?? "")
+                if name == "connect-ollama" { entered.problem = t("{} cannot be reached: {}", ["127.0.0.1:11434", "curl: (7)"]) }
+                draw(ConnectSheet(entered: entered) { _ in }.environment(\.palette, Theme.named("sky").palette(dark: dark)).environment(\.colorScheme, dark ? .dark : .light),
+                     nil, dark, "\(folder)/\(name)-\(dark ? "dark" : "light").png")
+            }
+        }
         for dark in [false, true] {
             let m = model("sky")
             (m.devices[0].opened, m.devices[0].detail) = (["worktree"], plan.items.first { $0.name == "shop/feat/labels" }?.id)

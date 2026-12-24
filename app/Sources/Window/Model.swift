@@ -123,19 +123,22 @@ final class Device: Identifiable {
 
     /// Asks only about items that are new or changed: the engine remembers the rest.
     func advise() {
-        guard Settings.opinions, Files.ai() != nil, plan != nil, !isThinking else { return }
+        guard Settings.opinions, let ai = Files.ai(), plan != nil, !isThinking else { return }
         isThinking = true
         aiProblem = nil
         Task {
             // An engine of its own: closing the window or a new scan must not mix with it.
             do {
                 let advised = try await Engine().advise(host: host)
-                if Settings.opinions { opinions = advised.opinions }
-                aiProblem = advised.problem
-            } catch { aiProblem = error.localizedDescription }
+                if Settings.opinions, Files.ai() == ai { (opinions, aiProblem) = (advised.opinions, advised.problem?.shown) }
+            } catch { if Files.ai() == ai { aiProblem = error.localizedDescription } }
             isThinking = false
+            // Another one was connected meanwhile.
+            if Files.ai() != ai { advise() }
         }
     }
+
+    func forgetOpinions() { (opinions, aiProblem) = ([:], nil) }
 
     func pick(_ items: [Item], _ on: Bool) {
         done = nil

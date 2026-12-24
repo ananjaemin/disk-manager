@@ -132,14 +132,17 @@ through your own SSH keys, and each Mac checks its own items before a delete.
 
 ## AI opinions
 
-Off until you name an AI under `ai` in the [settings](#settings). Any address that ends in `/chat/completions` (OpenAI's
-format) or `/messages` (Anthropic's) works, also one on your own Mac such as Ollama. `keyFile` holds only the key and can be
-left out.
+Off until you connect one: **Settings > AI opinions > Connect…**. Choose Anthropic, OpenAI, Ollama or another server, paste
+your key, choose a model, and the app tries it out before it saves anything. Ollama runs on your Mac and needs no key.
 
 - **Sent:** names, paths, titles of commits, pull requests and agent sessions, names of unsaved files, and the reasons for
   the verdict. **Never** what is in a file.
 - An opinion changes no verdict, ticks nothing and deletes nothing.
-- Answers are remembered for two weeks, so only new or changed items are asked about.
+- Answers are remembered for two weeks, so only new or changed items are asked about. Your own account pays for them.
+- **Your key** is kept in the macOS keychain and goes only to the server it was entered for. Programs that run as you can
+  read it there, as with a key in a file, but it lies encrypted on the disk.
+- Another server needs OpenAI's format (an address that ends in `/chat/completions`) or Anthropic's (`/messages`). Without
+  the app, write `ai` into the [settings](#settings) yourself; `keyFile` then names a file that holds only the key.
 
 Apart from this and pull request lookups through your own `gh`, nothing leaves your Mac.
 

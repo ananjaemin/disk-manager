@@ -1,7 +1,8 @@
 mod common;
 use common::{Temp, Worker, sh};
 use disk_manager::clean::{assert_removable, changed, refuse};
-use disk_manager::advise::advise;
+use disk_manager::advise::{advise, try_out};
+use disk_manager::ai::{Wish, connect, disconnect, models};
 use disk_manager::config::{Ai, Config, load};
 use disk_manager::history::{claude_sessions, t3_threads};
 use disk_manager::measure::measure;
@@ -346,7 +347,7 @@ fn fake_ai(answer: &str) -> (String, std::sync::mpsc::Receiver<String>) {
                 got.extend_from_slice(&piece[..n]);
                 let text = String::from_utf8_lossy(&got).into_owned();
                 let Some((head, rest)) = text.split_once("\r\n\r\n") else { continue };
-                let length = head.lines().find_map(|l| l.to_lowercase().strip_prefix("content-length: ").map(|n| n.parse::<usize>().unwrap())).unwrap();
+                let length = head.lines().find_map(|l| l.to_lowercase().strip_prefix("content-length: ").map(|n| n.parse::<usize>().unwrap())).unwrap_or(0);
                 if rest.len() >= length {
                     let _ = send.send(text);
                     break;
@@ -364,7 +365,7 @@ fn an_opinion_is_asked_for_once_and_file_contents_stay_here() {
     let (url, heard) = fake_ai(r#"{"opinions": [{"id": "cache-1", "what": "old builds", "advice": "delete", "why": "comes back"}]}"#);
     let secret = t.file("secrets/key", "s3cret\n");
     let holder = t.file("cache/.env", "PASSWORD=hunter2");
-    let config = Config { state: t.at("state"), ai: Some(Ai { url, model: "m".into(), key_file: Some(secret) }), ..Config::default() };
+    let config = Config { state: t.at("state"), ai: Some(Ai { url, model: "m".into(), key_file: Some(secret), keychain: false }), ..Config::default() };
     let own = Item { path: Some(parent(&holder).to_string()), size: Size { min: Some(1), max: 9 * MIB }, name: "say \"hi\" \\ now".into(), ..item() };
     let plan = Plan { items: vec![own, Item { id: "cache-2".into(), verdict: Verdict::Blocked, ..item() }], ..plan(iso(now())) };
     let first = advise(&config, &plan, "Korean", &mut |_| ()).unwrap();
@@ -375,8 +376,45 @@ fn an_opinion_is_asked_for_once_and_file_contents_stay_here() {
     assert_eq!((again.asked, again.opinions.len()), (0, 1));
     assert!(heard.try_recv().is_err());
     // An AI that is away is a problem to show, not a failed scan.
-    let gone = Config { ai: Some(Ai { url: "http://127.0.0.1:9/v1/messages".into(), model: "m".into(), key_file: None }), ..config };
-    assert!(advise(&gone, &plan, "English", &mut |_| ()).unwrap().problem.unwrap().contains("could not be reached"));
+    let gone = Config { ai: Some(Ai { url: "http://127.0.0.1:9/v1/messages".into(), model: "m".into(), key_file: None, keychain: false }), ..config };
+    assert!(advise(&gone, &plan, "English", &mut |_| ()).unwrap().problem.unwrap().to_string().contains("127.0.0.1:9 cannot be reached"));
+}
+
+/// Without a key of its own, so the keychain is not touched.
+#[test]
+fn an_ai_is_saved_only_when_it_works_and_the_other_settings_stay_as_written() {
+    let t = Temp::new();
+    let secret = t.file("key", "s3cret");
+    let (url, heard) = fake_ai(r#"{"opinions": [{"id": "worktree-1", "what": "labels", "advice": "delete", "why": "merged"}]}"#);
+    let server = url.rsplit_once("/v1").unwrap().0;
+    let written = format!("{{\n  \"repoRoots\": [ \"~/b\",\"~/a\" ],\n  \"ai\": {{\"url\": \"{server}/v1/messages\", \"model\": \"old\", \"keyFile\": \"{secret}\"}},\n  \"idleDays\": {{ \"worktree\": 0 }}\n}}\n");
+    let real = t.file("dotfiles/config.json", &written);
+    let file = t.at("config.json");
+    symlink(&real, &file).unwrap();
+    let now = load(&file).unwrap().ai;
+    let wish = |model: &str| Wish { url: url.clone(), model: model.into(), key: String::new() };
+
+    let refused = connect(&file, now.as_ref(), &wish("new"), |_, _| Err(say!("no"))).unwrap_err();
+    assert_eq!((refused.to_string().as_str(), std::fs::read_to_string(&real).unwrap()), ("no", written.clone()));
+    assert!(connect(&file, now.as_ref(), &wish(""), try_out).is_err() && heard.try_recv().is_err());
+
+    connect(&file, now.as_ref(), &wish("new"), try_out).unwrap();
+    let sent = heard.recv().unwrap();
+    assert!(sent.contains("Bearer s3cret") && sent.contains("shop/feat/labels"));
+    let saved = std::fs::read_to_string(&real).unwrap();
+    let ai = load(&file).unwrap().ai.unwrap();
+    assert_eq!((ai.url, ai.model.as_str(), ai.key_file, ai.keychain), (url.clone(), "new", Some(secret), false));
+    assert!(saved.starts_with("{\n  \"repoRoots\": [ \"~/b\",\"~/a\" ],\n  \"ai\": {\n    \"url\"") && saved.ends_with("  \"idleDays\": { \"worktree\": 0 }\n}\n"), "{saved}");
+    assert!(std::fs::symlink_metadata(&file).unwrap().is_symlink());
+
+    // It answers, but not like this program needs it, and not with a list of models.
+    assert_eq!(models(now.as_ref(), &wish("")).unwrap(), Vec::<String>::new());
+
+    disconnect(&file, now.as_ref()).unwrap();
+    assert!(load(&file).unwrap().ai.is_none());
+    assert_eq!(load(&file).unwrap().idle_days.worktree, 0);
+    disconnect(&t.at("none/config.json"), None).unwrap();
+    assert!(load(&t.at("none/config.json")).is_ok());
 }
 
 #[test]

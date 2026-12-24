@@ -27,7 +27,7 @@ public enum Settings {
         set { store.set(newValue, forKey: "daily"); tell() }
     }
 
-    /// Off stops all questions to the AI. On does nothing until one is set up.
+    /// Off stops all questions to the AI. On does nothing until one is connected.
     public static var opinions: Bool {
         get { store.object(forKey: "opinions") as? Bool ?? true }
         set { store.set(newValue, forKey: "opinions") }
@@ -67,8 +67,19 @@ public enum Files {
     /// Other Macs from the engine's settings, by name.
     public static func hosts() -> [String] { settings("hosts").keys.sorted() }
 
-    /// The model that gives opinions, if one is set up.
-    public static func ai() -> String? { settings("ai")["model"] as? String }
+    public struct AI: Equatable, Sendable {
+        public var url: String, model: String, hasKey: Bool
+        public init(url: String, model: String, hasKey: Bool) { (self.url, self.model, self.hasKey) = (url, model, hasKey) }
+        /// Such as "api.openai.com".
+        public var server: String { URLComponents(string: url)?.host ?? url }
+    }
+
+    /// The AI that gives opinions, if one is connected.
+    public static func ai() -> AI? {
+        let ai = settings("ai")
+        guard let url = ai["url"] as? String, let model = ai["model"] as? String else { return nil }
+        return AI(url: url, model: model, hasKey: ai["keychain"] as? Bool == true || ai["keyFile"] is String)
+    }
 
     public static func summary(_ host: String?) -> Summary? {
         read(host.map { state.appendingPathComponent("hosts/\($0).summary.json") } ?? state.appendingPathComponent("summary.json"))

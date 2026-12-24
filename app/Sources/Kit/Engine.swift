@@ -19,17 +19,17 @@ public final class Engine: @unchecked Sendable {
         return [own, outer].map { $0.appendingPathComponent("Contents/Helpers/disk-manager") }.first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
 
-    /// `step` gets each progress line. An exit code of 1 with an answer means some items were left alone.
-    public func run(_ args: [String], host: String? = nil, step: (@Sendable (String) -> Void)? = nil) async throws -> Data {
+    /// `input` is small, and hidden from other programs, unlike `args`. `step` gets each progress line. An exit code of 1 with an answer means some items were left alone.
+    public func run(_ args: [String], host: String? = nil, input: Data? = nil, step: (@Sendable (String) -> Void)? = nil) async throws -> Data {
         guard let program = Self.program else { throw EngineError(message: t("The engine is missing. Install the app again.")) }
         return try await withCheckedThrowingContinuation { done in
             DispatchQueue.global(qos: .utility).async {
-                done.resume(with: Result { try self.wait(program, args + (host.map { ["--host", $0] } ?? []), step) })
+                done.resume(with: Result { try self.wait(program, args + (host.map { ["--host", $0] } ?? []), input, step) })
             }
         }
     }
 
-    private func wait(_ program: URL, _ args: [String], _ step: (@Sendable (String) -> Void)?) throws -> Data {
+    private func wait(_ program: URL, _ args: [String], _ input: Data?, _ step: (@Sendable (String) -> Void)?) throws -> Data {
         let process = Process(), out = Pipe(), err = Pipe()
         process.executableURL = program
         process.arguments = args
@@ -38,6 +38,13 @@ public final class Engine: @unchecked Sendable {
         env["PATH"] = [NSHomeDirectory() + "/.local/bin", "/opt/homebrew/bin", "/usr/local/bin", env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"].joined(separator: ":")
         process.environment = env
         (process.standardOutput, process.standardError, process.standardInput) = (out, err, FileHandle.nullDevice)
+        if let input {
+            // Written before the start: it fits into the pipe, and an engine that ends early cannot break it.
+            let pipe = Pipe()
+            try pipe.fileHandleForWriting.write(contentsOf: input)
+            try pipe.fileHandleForWriting.close()
+            process.standardInput = pipe
+        }
         var last = ""
         let lines = DispatchGroup()
         lines.enter()
@@ -87,6 +94,17 @@ public final class Engine: @unchecked Sendable {
     public func advise(host: String?) async throws -> Advised {
         let data = try await run(["advise"] + (host.map { [Files.file($0).path] } ?? []) + ["--json", "--language", language])
         return try JSONDecoder().decode(Advised.self, from: data)
+    }
+
+    /// `models` lists what an AI offers, `connect` tries it out and saves it. An empty key keeps the saved one.
+    public func ai(_ what: String, url: String, model: String = "", key: String) async throws -> AIAnswer {
+        let input = try JSONEncoder().encode(["url": url, "model": model, "key": key])
+        guard input.count < 16_000 else { throw EngineError(message: t("That is too long for a key.")) }
+        return try JSONDecoder().decode(AIAnswer.self, from: try await run(["ai", what, "--json"], input: input))
+    }
+
+    public func disconnectAI() async throws -> AIAnswer {
+        try JSONDecoder().decode(AIAnswer.self, from: try await run(["ai", "disconnect", "--json"]))
     }
 
     public func log(host: String?) async throws -> [LogEntry] {

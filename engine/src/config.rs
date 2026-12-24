@@ -1,5 +1,7 @@
-use crate::util::{Result, exists, expand, home, is_inside, real};
-use serde::Deserialize;
+use crate::util::{Result, exists, expand, home, is_inside, real, tilde, write_private};
+use serde::de::{Deserializer, MapAccess, Visitor};
+use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Deserialize)]
@@ -23,14 +25,18 @@ pub struct Host {
 }
 
 /// An AI that gives opinions. Without it nothing leaves this Mac for one.
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Ai {
     /// The full address, ending in `/chat/completions` or `/messages`.
     pub url: String,
     pub model: String,
     /// A file that holds only the key.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub key_file: Option<String>,
+    /// The key is in the keychain, under the server's name. The app saves it there.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keychain: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -111,6 +117,50 @@ pub fn load(file: &str) -> Result<Config> {
         *file = expand(file);
     }
     Ok(config)
+}
+
+/// The settings as a person wrote them: every value letter by letter, in its place.
+struct Written(Vec<(String, String)>);
+
+impl<'de> Deserialize<'de> for Written {
+    fn deserialize<D: Deserializer<'de>>(from: D) -> std::result::Result<Written, D::Error> {
+        struct Entries;
+        impl<'de> Visitor<'de> for Entries {
+            type Value = Written;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("settings")
+            }
+            fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> std::result::Result<Written, M::Error> {
+                let mut all = Vec::new();
+                while let Some((name, value)) = map.next_entry::<String, Box<RawValue>>()? {
+                    all.push((name, value.get().to_string()));
+                }
+                Ok(Written(all))
+            }
+        }
+        from.deserialize_map(Entries)
+    }
+}
+
+/// Changes only `ai` in the config, or takes it out.
+pub fn save_ai(file: &str, ai: Option<&Ai>) -> Result<()> {
+    let fail = |e: serde_json::Error| format!("{file}: {e}");
+    // It may be a link into a folder of settings that is kept in git.
+    let file = &real(file).unwrap_or_else(|| file.to_string());
+    let Written(mut all) = if exists(file) { serde_json::from_slice(&std::fs::read(file).map_err(|e| format!("{file}: {e}"))?).map_err(fail)? } else { Written(vec![]) };
+    match ai {
+        None => all.retain(|(name, _)| name != "ai"),
+        Some(ai) => {
+            let ai = Ai { key_file: ai.key_file.as_deref().map(tilde), ..ai.clone() };
+            let text = serde_json::to_string_pretty(&ai).map_err(fail)?.replace('\n', "\n  ");
+            match all.iter_mut().find(|(name, _)| name == "ai") {
+                Some(old) => old.1 = text,
+                None => all.push(("ai".into(), text)),
+            }
+        }
+    }
+    let lines: Vec<String> = all.iter().map(|(name, value)| format!("\n  {}: {value}", serde_json::json!(name))).collect();
+    write_private(file, format!("{{{}\n}}\n", lines.join(",")).as_bytes())
 }
 
 impl Config {

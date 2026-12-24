@@ -123,11 +123,13 @@ scp "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" mini.local:.l
 
 ## AI 意见
 
-在[设置](#设置)的 `ai` 中填写要使用的 AI 之前，此功能是关闭的。只要地址以 `/chat/completions`（OpenAI 格式）或 `/messages`（Anthropic 格式）结尾即可，也可以使用在本机运行的 AI，例如 Ollama。`keyFile` 中只放密钥，不需要时可以省略。
+连接 AI 之前，此功能是关闭的。打开应用的 **Settings > AI opinions > Connect…**，选择 Anthropic、OpenAI、Ollama 或其他服务器，粘贴密钥并选择模型。应用会先试用一次，成功后才保存。Ollama 在你的 Mac 上运行，不需要密钥。
 
 - **会发送：** 名称、路径、提交、拉取请求和智能体会话的标题、未保存文件的名称，以及判断理由。**绝不**发送文件内容。
 - AI 意见不会改变判断、不会勾选任何项目，也不会删除任何内容。
-- 回答会保留两周，因此只会询问新增或有变化的项目。
+- 回答会保留两周，因此只会询问新增或有变化的项目。费用由你自己的账户承担。
+- **密钥**保存在 macOS 钥匙串中，只会发送给你输入时所选的服务器。以你的身份运行的程序可以读取它，这与放在文件中的密钥相同，但它在磁盘上是加密的。
+- 其他服务器需要使用 OpenAI 格式（地址以 `/chat/completions` 结尾）或 Anthropic 格式（`/messages`）。如果不使用应用，可以自己在[设置](#设置)中填写 `ai`，此时 `keyFile` 指向只包含密钥的文件。
 
 除此之外，只有通过你自己的 `gh` 查询拉取请求时才会联网，其他内容都不会离开你的 Mac。
 

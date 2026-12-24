@@ -1,6 +1,6 @@
 [package]
 name = "disk-manager"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT"
@@ -14,7 +14,7 @@ name = "disk_manager"
 libc = "0.2"
 regex-lite = "0.1"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 unicode-normalization = "0.1"
 
 # Small and quick to start: the engine runs for a moment and exits.

@@ -2,6 +2,7 @@
 //! The engine runs on demand and exits: nothing here stays in memory between scans.
 
 pub mod advise;
+pub mod ai;
 pub mod clean;
 pub mod collect;
 pub mod config;
