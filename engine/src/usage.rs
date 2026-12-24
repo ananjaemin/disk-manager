@@ -1,8 +1,9 @@
 //! Which programs work in a folder, and which files name it.
 
 use crate::config::Config;
+use crate::containers::Containers;
 use crate::process::cmd;
-use crate::util::{Result, base, children, home, real, same};
+use crate::util::{Result, base, children, home, is_inside, real, same};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ffi::{CStr, c_int, c_void};
 use std::fs::File;
@@ -20,6 +21,8 @@ pub struct Use {
     pub active: Vec<String>,
     /// Watchers and indexers, which do not.
     pub passive: Vec<String>,
+    /// What could not say whether a container works in it.
+    pub unknown: Vec<String>,
 }
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -43,6 +46,7 @@ pub struct Usage {
     names: HashMap<i32, String>,
     processes: Vec<Process>,
     own: HashSet<i32>,
+    pub containers: Containers,
     /// Automated tests running now, by command.
     pub busy: Vec<String>,
 }
@@ -83,7 +87,7 @@ impl Usage {
             .filter(|p| config.busy_commands.iter().any(|needle| p.command.contains(needle)))
             .map(|p| format!("{} ({})", program(&p.command), p.pid))
             .collect();
-        Ok(Usage { open, names, processes, own, busy })
+        Ok(Usage { open, names, processes, own, containers: Containers::read(), busy })
     }
 
     /// For tests: one program working in one folder.
@@ -113,7 +117,9 @@ impl Usage {
                 add(p.pid, program(&p.command));
             }
         }
-        Use { active: found.0.into_iter().collect(), passive: found.1.into_iter().collect() }
+        let inside = self.containers.mounts.iter().filter(|(path, _)| is_inside(path, &target));
+        found.0.extend(inside.map(|(_, name)| format!("{name} (container)")));
+        Use { active: found.0.into_iter().collect(), passive: found.1.into_iter().collect(), unknown: self.containers.failed.clone() }
     }
 }
 

@@ -1,5 +1,5 @@
 //! What each part of a scan costs: `cargo run --release --example costs`
-use disk_manager::{collect::worktrees::find_repos, config, history::{History, t3_threads}, usage::Usage, util::home};
+use disk_manager::{collect::worktrees::find_repos, config, containers::Containers, history::{History, t3_threads}, usage::Usage, util::home};
 use std::time::Instant;
 
 fn cpu() -> f64 {
@@ -19,6 +19,7 @@ fn cost<T>(name: &str, work: impl FnOnce() -> T) -> T {
 fn main() {
     let config = config::load(&config::config_file()).unwrap();
     let usage = cost("programs in use", || Usage::read(&config)).unwrap();
+    println!("{} mounts", cost("containers", Containers::read).mounts.len());
     cost("one folder in use", || usage.of(&home("Library")));
     cost("T3 Code threads", || t3_threads(&home(".t3/userdata/statev2.sqlite"))).unwrap();
     cost("all agent history", || History::read(&mut |w| println!("{w}")));

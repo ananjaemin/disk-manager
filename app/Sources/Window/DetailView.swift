@@ -26,7 +26,7 @@ struct DetailView: View {
                     Divider().padding(.top, 14)
                     ForEach(facts, id: \.0) { label, value in fact(label, value) }
                     if !item.loses.isEmpty { list(t("Gone for good"), item.losses) }
-                    if !item.history.isEmpty { list(t("History"), item.history.map { h in "\(h.at.map { ago($0) } ?? "–")  \(h.source): \(h.title)" }) }
+                    if !item.history.isEmpty { list(t("History"), item.history.map(line)) }
                 }
                 .padding(16)
             }
@@ -50,6 +50,11 @@ struct DetailView: View {
         case .check: t("Needs a look")
         case .blocked: t("In use")
         }
+    }
+
+    private func line(_ h: HistoryEntry) -> String {
+        let state = h.live == true ? " (\(t("running")))" : h.open == true ? " (\(t("open")))" : ""
+        return "\(h.at.map { ago($0) } ?? "–")  \(h.source): \(h.title)\(state)"
     }
 
     private var tone: Color { item.verdict == .ready ? p.accent.ui : item.verdict == .check ? p.warn.ui : p.ink2.ui }

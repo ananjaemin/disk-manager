@@ -68,7 +68,7 @@ app/install.sh
 
 | | 满足以下条件时标为“可以安全删除” |
 |---|---|
-| **Git worktree** | 没有改动、已合并、闲置一段时间，并且没有被任何程序或编程智能体打开 |
+| **Git worktree** | 没有改动、已合并、闲置一段时间，并且没有被任何程序、容器或编程智能体使用 |
 | **缓存与构建产物**：Xcode、Gradle、npm、pnpm、Yarn、Bun、uv、pip、Go、Cargo、CocoaPods、SwiftPM、Homebrew、Playwright、Cypress | 没有程序正在使用，并且最近一天内没有用过 |
 | **iOS 与 Android 模拟器** | 30 天未使用，并且你的脚本中没有提到它 |
 | **模拟器运行时** | 没有正在运行或使用它的模拟器 |

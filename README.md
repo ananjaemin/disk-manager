@@ -73,7 +73,7 @@ again to update.
 
 | | Marked “safe to delete” when |
 |---|---|
-| **Git worktrees** | clean, merged, idle, and not open in any program or coding agent |
+| **Git worktrees** | clean, merged, idle, and not open in any program, container or coding agent |
 | **Caches and builds**: Xcode, Gradle, npm, pnpm, Yarn, Bun, uv, pip, Go, Cargo, CocoaPods, SwiftPM, Homebrew, Playwright, Cypress | nothing has it open and it was not used in the last day |
 | **iOS simulators, Android emulators** | unused for 30 days and not named in your scripts |
 | **Simulator runtimes** | nothing runs or uses them |

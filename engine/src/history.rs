@@ -108,9 +108,11 @@ fn working_folder(head: &[u8]) -> Option<String> {
     serde_json::from_str(&value[..end + 2]).ok()
 }
 
+// A state that a later T3 Code adds counts as running.
 const THREADS: &CStr = c"select t.thread_id, t.title, t.updated_at, json_extract(t.payload_json, '$.worktreePath'),
   t.archived_at is null and json_extract(t.payload_json, '$.settledAt') is null,
-  exists (select 1 from orchestration_v2_projection_runs r where r.thread_id = t.thread_id and r.status in ('running', 'queued'))
+  exists (select 1 from orchestration_v2_projection_runs r where r.thread_id = t.thread_id
+    and r.status not in ('completed', 'interrupted', 'failed', 'cancelled', 'rolled_back'))
 from orchestration_v2_projection_threads t
 where t.deleted_at is null and json_extract(t.payload_json, '$.worktreePath') is not null";
 

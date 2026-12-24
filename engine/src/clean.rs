@@ -214,8 +214,8 @@ fn remove_worktree(item: &Item, path: &str, repo: &str, config: &Config, backup:
     }
     keep_loose_commits(path, repo)?;
     refuse_mounts(&real(path).ok_or("it is gone")?)?;
-    // Without --force git itself refuses when anything uncommitted is left.
-    let mut args = vec!["worktree", "remove"];
+    // Without --force git itself refuses when anything uncommitted is left, but the user's settings can hide new files from it.
+    let mut args = vec!["-c", "status.showUntrackedFiles=all", "worktree", "remove"];
     args.extend(backup.map(|_| "--force"));
     args.push(path);
     git(repo, &args).minutes(30).must().map(drop)

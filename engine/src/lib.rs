@@ -6,6 +6,7 @@ pub mod ai;
 pub mod clean;
 pub mod collect;
 pub mod config;
+pub mod containers;
 pub mod events;
 pub mod history;
 pub mod measure;

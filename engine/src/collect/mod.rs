@@ -58,6 +58,7 @@ impl Judge {
 
     pub fn used(&mut self, by: &Use) {
         self.block(!by.active.is_empty(), || say!("in use by {}", first(&by.active, 3)));
+        self.doubt(!by.unknown.is_empty(), || say!("running containers could not be read from {}, so one may be using it", first(&by.unknown, 3)));
     }
 
     /// A delete would refuse this, so do not offer it.

@@ -1,7 +1,7 @@
 mod common;
 use common::{Temp, Worker, sh_in};
 use disk_manager::clean::{Outcome, clean};
-use disk_manager::collect::{Context, worktrees::worktrees};
+use disk_manager::collect::{Context, worktrees::find_repos, worktrees::worktrees};
 use disk_manager::config::Config;
 use disk_manager::history::History;
 use disk_manager::scan::machine;
@@ -143,6 +143,24 @@ fn work_that_appears_after_the_scan_stops_the_delete() {
     assert!(exists(&late));
 }
 
+#[test]
+fn a_file_written_after_the_second_look_stops_the_delete_whatever_the_git_settings() {
+    use std::os::unix::fs::PermissionsExt;
+    let r = Repo::new();
+    let folder = r.add("racing");
+    git(&r.main, &["config", "status.showUntrackedFiles", "no"]);
+    // The commit left behind by the reset is kept in a ref, and git runs this hook when that ref is made.
+    git(&folder, &["commit", "-q", "--allow-empty", "-m", "left behind"]);
+    git(&folder, &["reset", "-q", "--hard", "HEAD~1"]);
+    let late = format!("{folder}/late.txt");
+    let hook = r.t.file("hooks/reference-transaction", &format!("#!/bin/sh\necho x > '{late}'\n"));
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+    git(&r.main, &["config", "core.hooksPath", &r.t.at("hooks")]);
+    let done = r.remove(&r.find(&folder), false);
+    assert!(exists(&late), "{}", done.full());
+    assert_eq!(done.status, "failed", "{}", done.full());
+}
+
 /// One scan that remembers, and how many worktrees git had to read.
 fn remembering(r: &Repo, config: &Config) -> (usize, Vec<Item>) {
     // macOS writes its change log a moment after the change.
@@ -222,9 +240,33 @@ fn a_folder_in_use_or_with_a_running_agent_is_blocked() {
     let r = Repo::new();
     let folder = r.add("busy");
     assert_eq!(r.find_with(&folder, Usage::only(&folder, "node"), History::default()).verdict, Verdict::Blocked);
-    let agent = HistoryEntry { source: "T3 Code".into(), title: "t".into(), at: None, reference: "r".into(), live: true, open: true };
-    let history = History { threads: vec![(folder.clone(), agent)], ..History::default() };
-    assert_eq!(r.find_with(&folder, Usage::default(), history).verdict, Verdict::Blocked);
+    assert_eq!(r.find_with(&folder, Usage::default(), thread(&folder, true, true)).verdict, Verdict::Blocked);
+}
+
+fn thread(folder: &str, live: bool, open: bool) -> History {
+    let entry = HistoryEntry { source: "T3 Code".into(), title: "t".into(), at: None, reference: "r".into(), live, open };
+    History { threads: vec![(folder.to_string(), entry)], ..History::default() }
+}
+
+#[test]
+fn a_thread_that_is_still_open_needs_a_look_until_it_is_settled() {
+    let r = Repo::new();
+    let folder = r.add("waiting");
+    let open = r.find_with(&folder, Usage::default(), thread(&format!("{folder}/app"), false, true));
+    assert_eq!((open.verdict, open.why().as_str()), (Verdict::Check, "a thread that works here is still open in T3 Code"));
+    assert_eq!(r.find_with(&folder, Usage::default(), thread(&folder, false, false)).verdict, Verdict::Ready);
+}
+
+#[test]
+fn a_git_folder_that_is_no_repository_does_not_hide_the_ones_below_it() {
+    let r = Repo::new();
+    let folder = r.add("hidden");
+    r.t.file("repos/.git/tool/state.json", "{}");
+    assert_eq!(find_repos(&r.config.repo_roots), std::slice::from_ref(&r.main));
+    assert_eq!(r.find(&folder).verdict, Verdict::Ready);
+    // A real repository is not searched any further, and a worktree's `.git` file is enough.
+    git(&r.main, &["init", "-q", "vendor/inner"]);
+    assert_eq!(find_repos(&[r.t.at("repos"), folder.clone()]), [r.main.clone(), folder]);
 }
 
 #[test]
@@ -251,6 +293,17 @@ fn commits_on_no_branch_are_blocked_and_unpushed_commits_need_a_look() {
     git(&local, &["commit", "-q", "--allow-empty", "-m", "not pushed"]);
     let item = r.find(&local);
     assert_eq!((item.verdict, item.facts["unpushed"].as_i64()), (Verdict::Check, Some(1)));
+    assert!(item.why().contains("the branch stays"));
+}
+
+#[test]
+fn commits_on_a_branch_that_claude_code_can_overwrite_are_told_apart() {
+    let r = Repo::new();
+    let folder = r.add("worktree-login");
+    assert_eq!(r.find(&folder).verdict, Verdict::Ready);
+    git(&folder, &["commit", "-q", "--allow-empty", "-m", "only here"]);
+    let why = r.find(&folder).why();
+    assert!(why.contains("can overwrite branch worktree-login") && !why.contains("the branch stays"), "{why}");
 }
 
 #[test]

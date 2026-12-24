@@ -1,19 +1,22 @@
 mod common;
 use common::{Temp, Worker, sh};
 use disk_manager::clean::{assert_removable, changed, refuse};
+use disk_manager::collect::Judge;
 use disk_manager::advise::{advise, try_out};
 use disk_manager::ai::{Wish, connect, disconnect, models};
 use disk_manager::config::{Ai, Config, load};
+use disk_manager::containers::Containers;
 use disk_manager::history::{claude_sessions, t3_threads};
 use disk_manager::measure::measure;
 use disk_manager::render::size_text;
 use disk_manager::say;
 use disk_manager::sizes::{Need, Sizes};
 use disk_manager::store::{LogEntry, log};
-use disk_manager::types::{Action, Item, Kind, Plan, Size, Verdict};
+use disk_manager::types::{Action, HistoryEntry, Item, Kind, Plan, Size, Verdict};
 use disk_manager::usage::{References, Usage, mentions, references};
 use disk_manager::util::{DAY, HOME, MIB, iso, now, parent};
 use std::os::unix::fs::symlink;
+use std::os::unix::net::UnixListener;
 use std::process::Command;
 use std::time::Duration;
 
@@ -274,6 +277,56 @@ fn watchers_do_not_block() {
     assert!(Usage::only("/w/app-two", "node").of("/w/app").active.is_empty());
 }
 
+/// Answers like Docker until the test ends.
+fn docker(socket: &str, answer: &'static str) {
+    use std::io::{Read, Write};
+    let listener = UnixListener::bind(socket).unwrap();
+    std::thread::spawn(move || {
+        for mut caller in listener.incoming().flatten() {
+            let _ = caller.read(&mut [0; 1024]);
+            let _ = caller.write_all(answer.as_bytes());
+        }
+    });
+}
+
+#[test]
+fn a_folder_that_a_running_container_mounts_is_in_use() {
+    let t = Temp::new();
+    // A tool that is not running leaves its socket behind.
+    drop(UnixListener::bind(t.at("old")).unwrap());
+    let context = |name: &str, host: &str| t.file(&format!("contexts/{name}/meta.json"), &format!(r#"{{"Endpoints":{{"docker":{{"Host":"{host}"}}}}}}"#));
+    context("far", "ssh://user@example.com");
+    context("off", &format!("unix://{}", t.at("off")));
+    let ask = || Containers::ask(&t.at("old"), &t.at("contexts"));
+    assert!(ask().failed.is_empty() && ask().mounts.is_empty());
+
+    context("on", &format!("unix://{}", t.at("on")));
+    let list = r#"[{"Names":["/web"],"Mounts":[{"Type":"bind","Source":"/w/app/src"},{"Type":"volume","Source":""}]},
+        {"Names":["/db"],"Mounts":[{"Type":"bind","Source":"/host_mnt/w/data"}]},{"Names":["/none"],"Mounts":[]}]"#;
+    docker(&t.at("on"), format!("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n{list}").leak());
+    let mut usage = Usage::default();
+    usage.containers = ask();
+    assert_eq!((usage.of("/w/app").active, usage.of("/w/data").active), (vec!["web (container)".to_string()], vec!["db (container)".to_string()]));
+    let other = usage.of("/w/app-two");
+    assert!(other.active.is_empty() && other.unknown.is_empty());
+}
+
+#[test]
+fn docker_that_runs_but_does_not_answer_is_not_a_docker_without_containers() {
+    let t = Temp::new();
+    for (name, answer) in [("error", "HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\n\r\n[]"), ("cut", "HTTP/1.1 200 OK\r\nContent-Length: 99\r\n\r\n[]"), ("odd", "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n[{}]")] {
+        docker(&t.at(name), answer);
+        let mut usage = Usage::default();
+        usage.containers = Containers::ask(&t.at(name), &t.at("none"));
+        assert_eq!(usage.of("/w/app").unknown, [t.at(name)]);
+        let mut judge = Judge::default();
+        judge.used(&usage.of("/w/app"));
+        assert_eq!(judge.finish().0, Verdict::Check);
+    }
+    t.file("contexts/broken/meta.json", "{");
+    assert_eq!(Containers::ask(&t.at("none"), &t.at("contexts")).failed, [t.at("contexts/broken/meta.json")]);
+}
+
 #[test]
 fn claude_code_sessions_are_matched_to_the_exact_folder() {
     let t = Temp::new();
@@ -325,6 +378,30 @@ fn a_damaged_t3_code_database_is_an_error_not_an_empty_history() {
     let file = t.file("broken.sqlite", &"not a database, but long enough to be read as one".repeat(40));
     assert!(t3_threads(&file).is_err());
     assert!(t3_threads(&t.at("absent.sqlite")).unwrap().is_empty());
+}
+
+#[test]
+fn a_t3_code_thread_is_running_until_its_run_has_ended() {
+    let t = Temp::new();
+    let file = t.at("t3.sqlite");
+    let mut sql = "create table orchestration_v2_projection_threads (thread_id, title, updated_at, payload_json, archived_at, deleted_at);
+        create table orchestration_v2_projection_runs (thread_id, status);
+        insert into orchestration_v2_projection_threads values
+          ('settled', 't', '', '{\"worktreePath\":\"/w\",\"settledAt\":\"x\"}', null, null), ('archived', 't', '', '{\"worktreePath\":\"/w\"}', 'x', null),
+          ('deleted', 't', '', '{\"worktreePath\":\"/w\"}', null, 'x'), ('elsewhere', 't', '', '{}', null, null);"
+        .to_string();
+    let running = ["preparing", "queued", "starting", "running", "waiting", "a later state"];
+    let ended = ["completed", "interrupted", "failed", "cancelled", "rolled_back"];
+    for state in running.iter().chain(&ended) {
+        sql += &format!("insert into orchestration_v2_projection_threads values ('{state}', 't', '', '{{\"worktreePath\":\"/w\"}}', null, null);");
+        sql += &format!("insert into orchestration_v2_projection_runs values ('{state}', 'completed'), ('{state}', '{state}');");
+    }
+    sh("/usr/bin/sqlite3", &[&file, &sql]);
+    let found = t3_threads(&file).unwrap();
+    let names = |pick: fn(&HistoryEntry) -> bool| found.iter().filter(|(_, h)| pick(h)).map(|(_, h)| h.reference.as_str()).collect::<Vec<_>>();
+    assert_eq!(names(|h| h.live), running);
+    assert_eq!(names(|h| h.open), [&running[..], &ended].concat());
+    assert_eq!(names(|h| !h.open), ["settled", "archived"]);
 }
 
 fn cli(t: &Temp, args: &[&str]) -> std::process::Output {

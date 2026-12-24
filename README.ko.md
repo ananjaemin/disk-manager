@@ -73,7 +73,7 @@ app/install.sh
 
 | | “지워도 되는 것”이 되는 조건 |
 |---|---|
-| **Git worktree** | 변경이 없고, 머지됐고, 한동안 쓰지 않았고, 어떤 프로그램이나 코딩 에이전트도 열고 있지 않을 때 |
+| **Git worktree** | 변경이 없고, 머지됐고, 한동안 쓰지 않았고, 어떤 프로그램, 컨테이너, 코딩 에이전트도 쓰고 있지 않을 때 |
 | **캐시와 빌드 결과**: Xcode, Gradle, npm, pnpm, Yarn, Bun, uv, pip, Go, Cargo, CocoaPods, SwiftPM, Homebrew, Playwright, Cypress | 열고 있는 프로그램이 없고, 하루 안에 쓰지 않았을 때 |
 | **iOS 시뮬레이터, Android 에뮬레이터** | 30일 동안 쓰지 않았고, 스크립트에 이름이 없을 때 |
 | **시뮬레이터 런타임** | 실행 중인 것도, 쓰는 것도 없을 때 |

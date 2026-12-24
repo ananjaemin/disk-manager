@@ -102,7 +102,9 @@ impl Search {
 
 pub fn find_repos(roots: &[String]) -> Vec<String> {
     fn visit(dir: &str, left: u32, found: &mut Vec<String>) {
-        if exists(&format!("{dir}/.git")) {
+        let dot = format!("{dir}/.git");
+        // Tools leave a `.git` folder that is no repository. The ones below it still count.
+        if exists(&dot) && (!is_dir(&dot) || exists(&format!("{dot}/HEAD"))) {
             found.push(dir.to_string());
         } else if left > 0 {
             for child in children(dir) {
@@ -478,6 +480,8 @@ fn describe(ctx: &mut Context, answers: &mut Answers, noise: &[Regex], repo: &st
     }
     let idle = idle_days(Some(&last.at), ctx.now).unwrap_or(0);
 
+    let open: BTreeSet<&str> = history.iter().filter(|h| h.open && !h.live).map(|h| h.source.as_str()).collect();
+    judge.doubt(!open.is_empty(), || say!("a thread that works here is still open in {}", open.into_iter().collect::<Vec<_>>().join(", ")));
     judge.doubt(!work.is_empty(), || say!("{} uncommitted file(s)", work.len()));
     judge.doubt(!ignored.is_empty(), || {
         match ignored.len() {
@@ -486,7 +490,11 @@ fn describe(ctx: &mut Context, answers: &mut Answers, noise: &[Regex], repo: &st
         }
     });
     // GitHub keeps the commits of a merged pull request even after its branch is deleted.
-    judge.doubt(unpushed > 0 && !merged, || say!("{} commit(s) exist only on this Mac (the branch stays)", unpushed));
+    judge.doubt(unpushed > 0 && !merged, || match &branch {
+        // Claude Code resets this branch without a look when it makes a worktree of the same name.
+        Some(name) if name.starts_with("worktree-") => say!("{} commit(s) exist only on this Mac, and Claude Code can overwrite branch {}", unpushed, name),
+        _ => say!("{} commit(s) exist only on this Mac (the branch stays)", unpushed),
+    });
     judge.doubt(!merged, || match &pr {
         Some(pr) if pr.state == "MERGED" => say!("pull request #{} is merged, with newer commits here", pr.number),
         Some(pr) if pr.state == "OPEN" => say!("pull request #{} is open", pr.number),
