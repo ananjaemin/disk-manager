@@ -76,29 +76,33 @@ struct SettingsView: View {
         }
         .onChange(of: opinions) {
             Settings.opinions = opinions
-            for d in model.devices { if opinions { d.advise() } else { d.forgetOpinions() } }
+            askAnew()
         }
         .sheet(isPresented: Binding { connecting != nil } set: { if !$0 { connecting = nil } }) {
-            if let connecting { ConnectSheet(entered: connecting, close: connected).environment(\.palette, p) }
+            if let connecting { ConnectSheet(entered: connecting, theme: Theme.named(model.theme), close: closed).environment(\.palette, p) }
         }
         .onChange(of: number) { Settings.number = number }
         .onChange(of: daily) { Settings.daily = daily }
         .onChange(of: atLogin) { Helper.atLogin = atLogin; atLogin = Helper.atLogin }
     }
 
-    private func connected(_ yes: Bool) {
+    private func closed() {
+        let isNew = connecting?.step == .connected
         connecting = nil
         ai = Files.ai()
-        guard yes else { return }
+        guard isNew else { return }
         aiProblem = nil
-        if opinions { model.devices.forEach { $0.advise() } } else { opinions = true }
+        if opinions { askAnew() } else { opinions = true }
     }
+
+    /// Asks the AI that is connected now, if any.
+    private func askAnew() { model.devices.forEach { $0.forgetOpinions(); $0.advise() } }
 
     private func disconnect() {
         Task {
             do { aiProblem = try await Engine().disconnectAI().problem?.shown } catch { aiProblem = error.localizedDescription }
             ai = Files.ai()
-            if ai == nil { model.devices.forEach { $0.forgetOpinions() } }
+            askAnew()
         }
     }
 

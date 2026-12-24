@@ -16,6 +16,8 @@ use std::collections::BTreeMap;
 
 const PROMPT: &str = include_str!("advise.txt");
 const BATCH: usize = 20;
+/// The small models that people run with Ollama lose track of a longer list.
+const SMALL_BATCH: usize = 5;
 const KEEP: i64 = 14 * DAY;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -78,16 +80,24 @@ pub fn advise(config: &Config, plan: &Plan, language: &str, progress: &mut dyn F
             return Ok(result);
         }
     };
-    let batches = open.len().div_ceil(BATCH);
-    for (n, batch) in open.chunks(BATCH).enumerate() {
+    let size = if ai.ollama() { SMALL_BATCH } else { BATCH };
+    let batches = open.len().div_ceil(size);
+    for (n, batch) in open.chunks(size).enumerate() {
         progress(&format!("asking {} about {} items ({} of {batches})", ai.model, batch.len(), n + 1));
         let items: Vec<Value> = batch.iter().map(|(item, _, facts)| with_size(item, facts)).collect();
-        let answer = ask(ai, &secret, PROMPT, &json!({ "language": language, "items": items }).to_string());
-        let answer = match answer.and_then(|text| read(&text, batch.iter().map(|(item, ..)| *item))) {
-            Ok(answer) => answer,
+        let text = match ask(ai, &secret, PROMPT, &json!({ "language": language, "items": items }).to_string()) {
+            Ok(text) => text,
             Err(e) => {
                 result.problem = Some(e);
                 break;
+            }
+        };
+        let answer = match read(&text, batch.iter().map(|(item, ..)| *item)) {
+            Ok(answer) => answer,
+            // One muddled answer says nothing about the next.
+            Err(e) => {
+                result.problem = Some(e);
+                continue;
             }
         };
         for (item, print, _) in batch {

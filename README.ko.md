@@ -133,7 +133,8 @@ scp "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" mini.local:.l
 ## AI 의견
 
 연결하기 전까지는 꺼져 있습니다. **설정 > AI 의견 > 연결…** 에서 Anthropic, OpenAI, Ollama, 기타 중 하나를 고르고, 키를 붙여
-넣고, 모델을 고르세요. 앱이 먼저 시험해 보고, 될 때만 저장합니다. Ollama는 내 Mac에서 돌아가고 키가 필요 없습니다.
+넣고, 모델을 고르세요. 앱이 먼저 시험해 보고, 될 때만 저장합니다. Ollama는 내 Mac에서 돌아가고 키가 필요
+없습니다. 이름에 “cloud”가 있는 모델만 외부로 보냅니다.
 
 - **보내는 것:** 이름, 경로, 커밋·PR·에이전트 세션의 제목, 저장 안 된 파일의 이름, 판정 이유. 파일 **내용은 절대 보내지
   않습니다.**

@@ -72,7 +72,13 @@ pub fn connect(file: &str, now: Option<&Ai>, wish: &Wish, try_out: impl FnOnce(&
         keep(&server, &key)?;
         (ai.keychain, ai.key_file) = (true, None);
     }
-    save_ai(file, Some(&ai))?;
+    if let Err(e) = save_ai(file, Some(&ai)) {
+        // Settings that stay as they were need no new key.
+        if ai.keychain {
+            forget(&ai, now.filter(|old| old.keychain).and_then(|old| self::server(&old.url).ok()).as_deref());
+        }
+        return Err(e.into());
+    }
     if let Some(old) = now {
         forget(old, Some(&server));
     }
@@ -101,6 +107,10 @@ fn plan(now: Option<&Ai>, wish: &Wish) -> Said<(Ai, Option<String>)> {
     if !key.bytes().all(|b| b.is_ascii_graphic()) {
         return Err(say!("the key has a space or a letter that no key has"));
     }
+    // `security` reads lines of up to 4096 bytes, and the key takes two for each letter.
+    if key.len() > 1800 {
+        return Err(say!("the key is too long for the keychain"));
+    }
     let same = now.filter(|now| key.is_empty() && self::server(&now.url).is_ok_and(|s| s == server));
     let ai = Ai { url, model: wish.model.trim().into(), key_file: same.and_then(|s| s.key_file.clone()), keychain: same.is_some_and(|s| s.keychain) };
     Ok((ai, Some(key.to_string()).filter(|k| !k.is_empty())))
@@ -111,9 +121,13 @@ fn server(url: &str) -> Said<String> {
     let refuse = || say!("the AI's address must start with https://, or be on this Mac");
     let (scheme, rest) = url.split_once("://").ok_or_else(refuse)?;
     let server = rest.split(['/', '?', '#']).next().unwrap_or("").to_ascii_lowercase();
-    let host = server.split(':').next().unwrap_or("");
+    let digits = |port: &str| port.bytes().all(|b| b.is_ascii_digit());
+    let (host, port) = server.split_once(':').unwrap_or((&server, ""));
     let local = scheme == "http" && ["127.0.0.1", "localhost"].contains(&host);
-    let plain = !host.is_empty() && server.bytes().all(|b| b.is_ascii_alphanumeric() || b".-:".contains(&b));
+    let plain = match server.strip_prefix('[').and_then(|rest| rest.split_once(']')) {
+        Some((ip, port)) => !ip.is_empty() && ip.bytes().all(|b| b.is_ascii_hexdigit() || b".:".contains(&b)) && digits(port.strip_prefix(':').unwrap_or(port)),
+        None => !host.is_empty() && host.bytes().all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b)) && digits(port),
+    };
     if !(scheme == "https" || local) || !plain || url.contains('@') || url.contains(|c: char| c.is_control() || c.is_whitespace()) {
         return Err(refuse());
     }
@@ -123,6 +137,11 @@ fn server(url: &str) -> Said<String> {
 impl Ai {
     fn anthropic(&self) -> bool {
         self.url.ends_with("/messages")
+    }
+
+    /// Known by its port.
+    pub fn ollama(&self) -> bool {
+        self.url.contains(":11434/")
     }
 }
 
@@ -174,11 +193,15 @@ fn forget(old: &Ai, used: Option<&str>) {
 
 /// One question to an OpenAI-compatible (`/chat/completions`) or Anthropic (`/messages`) address.
 pub fn ask(ai: &Ai, key: &Option<String>, system: &str, question: &str) -> Said<String> {
-    let body = if ai.anthropic() {
+    let mut body = if ai.anthropic() {
         json!({ "model": ai.model, "max_tokens": 16_000, "system": system, "messages": [{ "role": "user", "content": question }] })
     } else {
         json!({ "model": ai.model, "messages": [{ "role": "system", "content": system }, { "role": "user", "content": question }] })
     };
+    if ai.ollama() {
+        // Small models forget the form otherwise. Not every other server knows this.
+        body["response_format"] = json!({ "type": "json_object" });
+    }
     let answer = send(&ai.url, key, ai.anthropic(), Some(body), 280)?;
     let parts = answer["content"].as_array().into_iter().flatten().filter_map(|part| part["text"].as_str());
     let said = answer["choices"][0]["message"]["content"].as_str().map_or_else(|| parts.collect(), str::to_string);
@@ -204,7 +227,7 @@ fn send(url: &str, key: &Option<String>, anthropic: bool, body: Option<Value>, s
     let input: String = settings.iter().map(|(name, value)| format!("{name} = \"{}\"\n", value.replace('\\', "\\\\").replace('"', "\\\""))).collect();
     let time = seconds.to_string();
     // No redirects: the key and the names go to this server and no other.
-    let (ended, text) = cmd("/usr/bin/curl", &["-q", "-sS", "--max-time", &time, "--write-out", "\n%{http_code}", "--config", "-"]).input(input.into_bytes()).minutes(5).output();
+    let (ended, text) = cmd("/usr/bin/curl", &["-q", "-sS", "--noproxy", "localhost,127.0.0.1", "--max-time", &time, "--write-out", "\n%{http_code}", "--config", "-"]).input(input.into_bytes()).minutes(5).output();
     if ended.code != Some(0) {
         return Err(say!("{} cannot be reached: {}", server, ended.stderr.trim()));
     }
@@ -238,11 +261,14 @@ mod tests {
     #[test]
     fn a_key_never_travels_unprotected() {
         for url in ["http://example.com/v1/messages", "http://127.0.0.1.example.com/v1/messages", "http://localhost:80@example.com/v1/messages", "ftp://x",
-            "https:///v1/messages", "https://a b/v1/messages", "https://x\\y/v1/messages", "https://x\"/v1/messages", "http://localhost#.example.com\n/v1/messages"] {
+            "https:///v1/messages", "https://a b/v1/messages", "https://x\\y/v1/messages", "https://x\"/v1/messages", "https://[::1].example/v1/messages", "https://a:b/v1/messages", "http://localhost#.example.com\n/v1/messages"] {
             assert!(server(url).unwrap_err().to_string().contains("https://"), "{url}");
             assert!(send(url, &None, false, None, 1).unwrap_err().to_string().contains("https://"), "{url}");
         }
         assert_eq!(server("http://127.0.0.1:11434/v1/chat/completions").unwrap(), "127.0.0.1:11434");
+        for (url, own) in [("https://gpu_box.example:8443/v1/messages", "gpu_box.example:8443"), ("https://[2001:db8::1]:8443/v1/messages", "[2001:db8::1]:8443")] {
+            assert_eq!(server(url).unwrap(), own);
+        }
         assert_eq!(server("https://API.example.com/v1/messages").unwrap(), "api.example.com");
     }
 
@@ -262,6 +288,7 @@ mod tests {
         assert_eq!(plan(None, &wish(" http://localhost:1234/v1/ ", "")).unwrap().0.url, "http://localhost:1234/v1/chat/completions");
         assert!(plan(None, &wish("https://a.example/", "")).unwrap_err().to_string().contains("/messages"));
         assert!(plan(None, &wish("https://a.example/v1", "a\nb")).is_err());
+        assert!(plan(None, &wish("https://a.example/v1", &"k".repeat(1801))).unwrap_err().to_string().contains("too long"));
     }
 
     #[test]

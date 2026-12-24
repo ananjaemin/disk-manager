@@ -123,7 +123,7 @@ scp "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" mini.local:.l
 
 ## AI 意见
 
-连接 AI 之前，此功能是关闭的。打开应用的 **Settings > AI opinions > Connect…**，选择 Anthropic、OpenAI、Ollama 或其他服务器，粘贴密钥并选择模型。应用会先试用一次，成功后才保存。Ollama 在你的 Mac 上运行，不需要密钥。
+连接 AI 之前，此功能是关闭的。打开应用的 **Settings > AI opinions > Connect…**，选择 Anthropic、OpenAI、Ollama 或其他服务器，粘贴密钥并选择模型。应用会先试用一次，成功后才保存。Ollama 在你的 Mac 上运行，不需要密钥；只有名称中带有 “cloud” 的模型会向外发送数据。
 
 - **会发送：** 名称、路径、提交、拉取请求和智能体会话的标题、未保存文件的名称，以及判断理由。**绝不**发送文件内容。
 - AI 意见不会改变判断、不会勾选任何项目，也不会删除任何内容。

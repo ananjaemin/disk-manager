@@ -49,13 +49,21 @@ enum Snapshot {
                 draw(sheet, nil, dark, "\(folder)/\(name)-\(dark ? "dark" : "light").png")
             }
         }
-        for (name, service, models) in [("connect", Connecting.Service.anthropic, nil), ("connect-model", .openai, ["gpt-mini"]), ("connect-ollama", .ollama, nil), ("connect-other", .other, [])] as [(String, Connecting.Service, [String]?)] {
+        let offered = ["claude-sonnet-5-5", "claude-haiku-5-5"]
+        let steps: [(String, Connecting.Service, [String]?, Connecting.Step)] = [
+            ("connect", .anthropic, nil, .entering), ("connect-model", .anthropic, offered, .entering), ("connect-trying", .openai, ["gpt-mini"], .trying),
+            ("connect-done", .anthropic, offered, .connected), ("connect-ollama", .ollama, nil, .entering), ("connect-other", .other, [], .entering),
+        ]
+        for (name, service, models, step) in steps {
             for dark in [false, true] {
                 let entered = Connecting(now: nil)
+                entered.isExample = true
                 entered.service = service
-                (entered.models, entered.model) = (models, models?.first ?? "")
-                if name == "connect-ollama" { entered.problem = t("{} cannot be reached: {}", ["127.0.0.1:11434", "curl: (7)"]) }
-                draw(ConnectSheet(entered: entered) { _ in }.environment(\.palette, Theme.named("sky").palette(dark: dark)).environment(\.colorScheme, dark ? .dark : .light),
+                entered.key = models == nil || service == .other ? "" : "sk-example-example-example"
+                (entered.models, entered.model, entered.step) = (models, models?.first ?? "", step)
+                if service == .ollama { entered.problem = t("{} cannot be reached: {}", ["127.0.0.1:11434", "curl: (7)"]) }
+                let theme = Theme.named("sky")
+                draw(ConnectSheet(entered: entered, theme: theme) {}.environment(\.palette, theme.palette(dark: dark)).environment(\.colorScheme, dark ? .dark : .light),
                      nil, dark, "\(folder)/\(name)-\(dark ? "dark" : "light").png")
             }
         }

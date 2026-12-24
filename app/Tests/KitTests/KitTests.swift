@@ -144,14 +144,15 @@ final class DeviceTests: XCTestCase {
         entered.service = .other
         XCTAssertEqual(entered.key, "", "a key is never carried over to another server")
         entered.address = "http://127.0.0.1:9/v1"
-        let loaded = await entered.next()
-        XCTAssertFalse(loaded)
+        await entered.lookAhead()
+        XCTAssertNil(entered.problem, "nobody asked to call an address that may be half typed")
+        await entered.look()
         XCTAssertTrue(try XCTUnwrap(entered.problem).contains("127.0.0.1:9"))
         XCTAssertNil(entered.models)
         entered.models = ["m"]
         entered.model = "m"
-        let connected = await entered.next()
-        XCTAssertFalse(connected)
+        await entered.connect()
+        XCTAssertEqual(entered.step, .entering)
         XCTAssertNotNil(entered.problem)
         XCTAssertEqual(try Data(contentsOf: home.appendingPathComponent(".config/disk-manager/config.json")), before)
         entered.address = "http://127.0.0.1:10/v1"
