@@ -133,7 +133,8 @@ through your own SSH keys, and each Mac checks its own items before a delete.
 ## AI opinions
 
 Off until you connect one: **Settings > AI opinions > Connect…**. Choose Anthropic, OpenAI, Ollama or another server, paste
-your key, choose a model, and the app tries it out before it saves anything. Ollama runs on your Mac and needs no key.
+your key, choose a model, and the app tries it out before it saves anything. Ollama runs on your Mac and
+needs no key; only its models with “cloud” in their name send anything away.
 
 - **Sent:** names, paths, titles of commits, pull requests and agent sessions, names of unsaved files, and the reasons for
   the verdict. **Never** what is in a file.

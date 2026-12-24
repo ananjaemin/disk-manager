@@ -123,7 +123,7 @@ scp "/Applications/Disk Manager.app/Contents/Helpers/disk-manager" mini.local:.l
 
 ## AI の意見
 
-AI を接続するまでは無効です。アプリの **Settings > AI opinions > Connect…** で Anthropic、OpenAI、Ollama、その他のサーバーから選び、キーを貼り付けて、モデルを選びます。アプリが先に試し、使えたときだけ保存します。Ollama は自分の Mac で動き、キーは不要です。
+AI を接続するまでは無効です。アプリの **Settings > AI opinions > Connect…** で Anthropic、OpenAI、Ollama、その他のサーバーから選び、キーを貼り付けて、モデルを選びます。アプリが先に試し、使えたときだけ保存します。Ollama は自分の Mac で動き、キーは不要です。外部に送信するのは、名前に “cloud” が付くモデルだけです。
 
 - **送るもの:** 名前、パス、コミット・プルリクエスト・エージェントのセッションのタイトル、未保存のファイルの名前、判定の理由。ファイルの**中身は決して送りません。**
 - 意見が判定を変えたり、チェックを付けたり、何かを削除したりすることはありません。
