@@ -105,7 +105,10 @@ public struct Opinion: Codable, Hashable, Sendable {
     }
 }
 
-public struct Advised: Codable, Sendable { public var opinions: [String: Opinion], problem: String? }
+public struct Advised: Codable, Sendable { public var opinions: [String: Opinion], problem: Sentence? }
+
+/// What setting up an AI has led to.
+public struct AIAnswer: Codable, Sendable { public var models: [String], problem: Sentence? }
 
 public struct LogEntry: Codable, Sendable {
     public var at: String, event: String, plan: String, item: Item

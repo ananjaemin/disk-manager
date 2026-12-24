@@ -1,4 +1,5 @@
-use disk_manager::advise::advise;
+use disk_manager::advise::{advise, try_out};
+use disk_manager::ai::{self, Answer, Wish};
 use disk_manager::clean::{clean, needs_discard, refuse};
 use disk_manager::config::{self, Config};
 use disk_manager::process::{be_polite, stop_together};
@@ -12,7 +13,7 @@ use disk_manager::timer;
 use serde::Serialize;
 use serde_json::json;
 use std::collections::VecDeque;
-use std::io::{IsTerminal, Write};
+use std::io::{IsTerminal, Read, Write};
 use std::os::unix::process::CommandExt;
 
 const HELP: &str = "disk-manager: find what fills a developer Mac and delete it only after you confirm.
@@ -25,6 +26,9 @@ const HELP: &str = "disk-manager: find what fills a developer Mac and delete it 
   show <id>               everything known about one item of the latest scan
   advise [plan file]      ask the AI from the config what the items of a scan were for
       --language <name>   the language of its answer
+  ai models|connect       list the models of an AI, or try it out and save it;
+                          reads its url, model and key as JSON
+  ai disconnect           forget it and its key
   clean <plan> <id>...    check the items again, then delete them
       --confirmed         a person has approved exactly these items (needed without a terminal)
       --discard           one item: back up its unsaved work, then delete it
@@ -132,6 +136,9 @@ fn run() -> Result<i32> {
     };
     let config = config::load(&config::config_file())?;
     if let Some(name) = &args.host {
+        if command == "ai" {
+            return Err("this Mac asks the AI about every Mac: leave out --host".into());
+        }
         return remote(&config, name, &args.rest);
     }
     let mut progress = |message: &str| eprintln!("... {message}");
@@ -172,6 +179,23 @@ fn run() -> Result<i32> {
             let result = advise(&config, &plan, args.language.as_deref().unwrap_or("English"), &mut progress)?;
             print(args.json, &result, || render::advised(&plan, &result))?;
             Ok(i32::from(result.problem.is_some()))
+        }
+        "ai" => {
+            let file = config::config_file();
+            let wish = || serde_json::from_reader::<_, Wish>(std::io::stdin().lock().take(64 * 1024)).map_err(|e| format!("the AI's settings: {e}"));
+            let now = config.ai.as_ref();
+            let result = match rest.first().map(String::as_str) {
+                Some("models") => ai::models(now, &wish()?),
+                Some("connect") => ai::connect(&file, now, &wish()?, try_out).map(|()| vec![]),
+                Some("disconnect") => ai::disconnect(&file, now).map(|()| vec![]),
+                _ => return Err("usage: disk-manager ai models|connect|disconnect".into()),
+            };
+            let answer = match result {
+                Ok(models) => Answer { models, problem: None },
+                Err(problem) => Answer { models: vec![], problem: Some(problem) },
+            };
+            print(args.json, &answer, || answer.problem.as_ref().map_or_else(|| if answer.models.is_empty() { "Done.".into() } else { answer.models.join("\n") }, |p| p.to_string()))?;
+            Ok(i32::from(answer.problem.is_some()))
         }
         "clean" => {
             let Some((plan_id, ids)) = rest.split_first().filter(|(_, ids)| !ids.is_empty()) else {

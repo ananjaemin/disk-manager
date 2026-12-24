@@ -4,8 +4,10 @@
 //! Only names go out: paths, titles of commits, pull requests and sessions, file names and reasons.
 //! No file is opened for it.
 
+use crate::ai::{Said, ask, secret, short};
 use crate::config::{Ai, Config};
-use crate::process::cmd;
+use crate::say;
+use crate::text::Text;
 use crate::types::{Item, Kind, Plan, Verdict};
 use crate::util::{DAY, MIB, Result, exists, hash, idle_days, now, read_json, tilde, write_private};
 use serde::{Deserialize, Serialize};
@@ -45,7 +47,7 @@ pub struct Advised {
     pub opinions: BTreeMap<String, Opinion>,
     /// Items that were asked about now. The others were remembered.
     pub asked: usize,
-    pub problem: Option<String>,
+    pub problem: Option<Text>,
 }
 
 pub fn advise(config: &Config, plan: &Plan, language: &str, progress: &mut dyn FnMut(&str)) -> Result<Advised> {
@@ -66,11 +68,21 @@ pub fn advise(config: &Config, plan: &Plan, language: &str, progress: &mut dyn F
             None => open.push((item, print, facts)),
         }
     }
+    if open.is_empty() {
+        return Ok(result);
+    }
+    let secret = match secret(ai, None) {
+        Ok(secret) => secret,
+        Err(e) => {
+            result.problem = Some(e);
+            return Ok(result);
+        }
+    };
     let batches = open.len().div_ceil(BATCH);
     for (n, batch) in open.chunks(BATCH).enumerate() {
         progress(&format!("asking {} about {} items ({} of {batches})", ai.model, batch.len(), n + 1));
         let items: Vec<Value> = batch.iter().map(|(item, _, facts)| with_size(item, facts)).collect();
-        let answer = ask(ai, &json!({ "language": language, "items": items }).to_string());
+        let answer = ask(ai, &secret, PROMPT, &json!({ "language": language, "items": items }).to_string());
         let answer = match answer.and_then(|text| read(&text, batch.iter().map(|(item, ..)| *item))) {
             Ok(answer) => answer,
             Err(e) => {
@@ -141,20 +153,37 @@ fn with_size(item: &Item, facts: &Value) -> Value {
     facts
 }
 
-/// Keeps only answers about items that were asked about, in the form that was asked for.
-fn read<'a>(text: &str, asked: impl Iterator<Item = &'a Item>) -> Result<BTreeMap<String, Opinion>> {
+/// Whether the AI can do this at all, tried with a made-up item.
+pub fn try_out(ai: &Ai, secret: &Option<String>) -> Said<()> {
+    let example = json!({
+        "id": "worktree-1", "kind": "worktree", "name": "shop/feat/labels", "what": "Git worktree", "path": "~/code/labels", "checked": "safe to delete",
+        "reasons": ["pull request merged"], "activity": "in the last month", "restore": "git worktree add", "history": ["GitHub: Print address labels"],
+        "loses": [], "losesCount": 0, "freesGB": 1.2,
+    });
+    let text = ask(ai, secret, PROMPT, &json!({ "language": "English", "items": [example] }).to_string())?;
+    if parse(&text)?.contains_key("worktree-1") { Ok(()) } else { Err(say!("the AI did not answer in the form it was asked for")) }
+}
+
+/// The opinions in an answer, by item.
+fn parse(text: &str) -> Said<BTreeMap<String, Opinion>> {
     #[derive(Deserialize)]
     struct Answer {
         opinions: Vec<Value>,
     }
     let json = text.find('{').zip(text.rfind('}')).and_then(|(a, b)| text.get(a..=b)).unwrap_or("");
-    let answer: Answer = serde_json::from_str(json).map_err(|_| "the AI did not answer in the form it was asked for")?;
+    let answer: Answer = serde_json::from_str(json).map_err(|_| say!("the AI did not answer in the form it was asked for"))?;
     let mut given: BTreeMap<String, Opinion> = BTreeMap::new();
     for value in answer.opinions {
         if let (Some(id), Ok(o)) = (value["id"].as_str(), serde_json::from_value::<Opinion>(value.clone())) {
             given.insert(id.to_string(), Opinion { what: short(&o.what, 80), advice: o.advice, why: short(&o.why, 400) });
         }
     }
+    Ok(given)
+}
+
+/// Keeps only answers about items that were asked about.
+fn read<'a>(text: &str, asked: impl Iterator<Item = &'a Item>) -> Said<BTreeMap<String, Opinion>> {
+    let mut given = parse(text)?;
     let mut found = BTreeMap::new();
     for item in asked {
         if let Some(mut opinion) = given.remove(&item.id) {
@@ -169,57 +198,9 @@ fn read<'a>(text: &str, asked: impl Iterator<Item = &'a Item>) -> Result<BTreeMa
     Ok(found)
 }
 
-fn short(text: &str, most: usize) -> String {
-    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if text.chars().count() <= most { text } else { text.chars().take(most - 1).chain(['…']).collect() }
-}
-
-/// One request to an OpenAI-compatible (`/chat/completions`) or Anthropic (`/messages`) address.
-fn ask(ai: &Ai, question: &str) -> Result<String> {
-    let host = ai.url.split_once("://").map_or("", |(_, rest)| rest.split(['/', ':']).next().unwrap_or(""));
-    let local = ai.url.starts_with("http://") && ["127.0.0.1", "localhost"].contains(&host);
-    if !(ai.url.starts_with("https://") || local) || ai.url.contains(['@', '\n']) {
-        return Err("the AI's address must start with https://, or be on this Mac".into());
-    }
-    let anthropic = ai.url.ends_with("/messages");
-    let body = if anthropic {
-        json!({ "model": ai.model, "max_tokens": 16_000, "system": PROMPT, "messages": [{ "role": "user", "content": question }] })
-    } else {
-        json!({ "model": ai.model, "messages": [{ "role": "system", "content": PROMPT }, { "role": "user", "content": question }] })
-    };
-    // Everything goes in through the pipe: arguments of a program can be read by all others.
-    let mut settings = vec![("url", ai.url.clone()), ("header", "content-type: application/json".into()), ("data-raw", body.to_string())];
-    if let Some(file) = &ai.key_file {
-        let secret = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", tilde(file)))?;
-        let secret = secret.trim();
-        settings.push(("header", format!("authorization: Bearer {secret}")));
-        if anthropic {
-            settings.push(("header", format!("x-api-key: {secret}")));
-        }
-    }
-    if anthropic {
-        settings.push(("header", "anthropic-version: 2023-06-01".into()));
-    }
-    let input: String = settings.iter().map(|(name, value)| format!("{name} = \"{}\"\n", value.replace('\\', "\\\\").replace('"', "\\\""))).collect();
-    let (ended, text) = cmd("/usr/bin/curl", &["-q", "-sS", "--max-time", "280", "--write-out", "\n%{http_code}", "--config", "-"]).input(input.into_bytes()).minutes(5).output();
-    if ended.code != Some(0) {
-        return Err(format!("the AI could not be reached: {}", ended.stderr.trim()));
-    }
-    let (text, status) = text.trim_end().rsplit_once('\n').unwrap_or((&text, ""));
-    let answer: Value = serde_json::from_str(text).unwrap_or_default();
-    if status != "200" {
-        let why = answer["error"]["message"].as_str().or(answer["error"].as_str()).unwrap_or("no reason given");
-        return Err(format!("the AI refused ({status}): {}", short(why, 200)));
-    }
-    let parts = answer["content"].as_array().into_iter().flatten().filter_map(|part| part["text"].as_str());
-    let said = answer["choices"][0]["message"]["content"].as_str().map_or_else(|| parts.collect(), str::to_string);
-    if said.is_empty() { Err("the AI gave an empty answer".into()) } else { Ok(said) }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::say;
     use crate::types::{Action, Size};
 
     fn item(id: &str, loses: &[&str]) -> Item {
@@ -250,13 +231,5 @@ mod tests {
         other.reasons.push(say!("{} uncommitted file(s)", 1));
         assert_eq!(facts(&a), facts(&later));
         assert_ne!(facts(&a), facts(&other));
-    }
-
-    #[test]
-    fn a_key_never_goes_over_an_open_line() {
-        for url in ["http://example.com/v1/messages", "http://127.0.0.1.example.com/v1/messages", "http://localhost:80@example.com/v1/messages", "ftp://x"] {
-            let ai = Ai { url: url.into(), model: "m".into(), key_file: None };
-            assert!(ask(&ai, "{}").unwrap_err().contains("must start with https"), "{url}");
-        }
     }
 }

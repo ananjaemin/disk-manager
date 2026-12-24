@@ -8,7 +8,9 @@ struct SettingsView: View {
     @State private var daily = Settings.daily
     @State private var atLogin = Helper.atLogin
     @State private var opinions = Settings.opinions
-    private let ai = Files.ai()
+    @State var ai = Files.ai()
+    @State private var connecting: Connecting?
+    @State private var aiProblem: String?
 
     var body: some View {
         ScrollView {
@@ -27,11 +29,25 @@ struct SettingsView: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
                 Heading(title: t("AI opinions"))
                 Card {
-                    line(ai.map { t("Ask {}", [$0]) } ?? t("No AI is set up"),
-                         ai == nil ? t("See “AI opinions” in the README") : t("Sends names and titles, never what is in a file. It changes no verdict")) {
-                        if ai != nil { Toggle(t("AI opinions"), isOn: $opinions).toggleStyle(.switch).labelsHidden() }
+                    if let ai {
+                        line(t("Ask {}", [ai.model]), t("Sends names and titles, never what is in a file. It changes no verdict")) {
+                            Toggle(t("AI opinions"), isOn: $opinions).toggleStyle(.switch).labelsHidden()
+                        }
+                        Hairline(inset: 14)
+                        line(t("Connected"), ai.server) {
+                            HStack(spacing: 8) {
+                                Button(t("Change…")) { connecting = Connecting(now: ai) }
+                                Button(t("Disconnect"), action: disconnect)
+                            }
+                            .buttonStyle(Pill())
+                        }
+                    } else {
+                        line(t("No AI is connected"), t("One can say in a sentence what each item was for")) {
+                            Button(t("Connect…")) { connecting = Connecting(now: nil) }.buttonStyle(Pill())
+                        }
                     }
                 }
+                if let aiProblem { Label(aiProblem, systemImage: "exclamationmark.triangle").font(.system(size: 12)).foregroundStyle(p.warn.ui).padding(.top, 8) }
                 Heading(title: t("Menu bar"))
                 Card {
                     line(t("Free space next to the icon"), t("A number says more than an icon, but takes room")) {
@@ -60,11 +76,30 @@ struct SettingsView: View {
         }
         .onChange(of: opinions) {
             Settings.opinions = opinions
-            for d in model.devices { if opinions { d.advise() } else { d.opinions = [:] } }
+            for d in model.devices { if opinions { d.advise() } else { d.forgetOpinions() } }
+        }
+        .sheet(isPresented: Binding { connecting != nil } set: { if !$0 { connecting = nil } }) {
+            if let connecting { ConnectSheet(entered: connecting, close: connected).environment(\.palette, p) }
         }
         .onChange(of: number) { Settings.number = number }
         .onChange(of: daily) { Settings.daily = daily }
         .onChange(of: atLogin) { Helper.atLogin = atLogin; atLogin = Helper.atLogin }
+    }
+
+    private func connected(_ yes: Bool) {
+        connecting = nil
+        ai = Files.ai()
+        guard yes else { return }
+        aiProblem = nil
+        if opinions { model.devices.forEach { $0.advise() } } else { opinions = true }
+    }
+
+    private func disconnect() {
+        Task {
+            do { aiProblem = try await Engine().disconnectAI().problem?.shown } catch { aiProblem = error.localizedDescription }
+            ai = Files.ai()
+            if ai == nil { model.devices.forEach { $0.forgetOpinions() } }
+        }
     }
 
     private func line(_ title: String, _ note: String, @ViewBuilder _ control: () -> some View) -> some View {

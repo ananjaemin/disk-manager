@@ -16,6 +16,8 @@ first, right after safety.
   Measure it with `footprint` after a change; it must stay under 30 MB. `Sources/Window` ends when closed.
 - An AI's opinion is only shown. Never let it reach a verdict, a check box or `clean`, and never send it what
   is in a file. `engine/src/advise.rs` lists what goes out.
+- An AI's key goes only to the server it was entered for, and never into an argument, a log or the config. `engine/src/ai.rs`
+  saves and reads it with Apple's `security`, whose access to the keychain survives an update of this app.
 - The app never decides what may be deleted and never deletes: it runs the engine, and passes `--confirmed`
   only from the button of the sheet that listed those items.
 - Sentences are their own keys: `say!("…")` in the engine, `t("…")` in the app. Add the Korean to
